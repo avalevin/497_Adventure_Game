@@ -8,7 +8,8 @@
     "scheme": "adventuregame",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.avalev.adventureGame"
     },
     "android": {
       "adaptiveIcon": {
