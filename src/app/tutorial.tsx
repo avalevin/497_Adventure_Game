@@ -40,7 +40,13 @@ export default function Index() {
             </View>
             <Text style={styles.sectionTitle}>TUTORIAL HERE</Text>
             <Pressable accessibilityRole="button" style={styles.questButton} onPress={() => router.navigate('../')}> 
-                <Text style={styles.questLabel}>FINISH TUTORIAL</Text>
+              <Text style={styles.questLabel}>FINISH TUTORIAL</Text>
+              {/* tutorial screens: 
+                  general overview of how to play the game 
+                  create your avatar + choose your screen color 
+                  introduce what the buttons do 
+                  give a mini quest to complete 
+              */}
             </Pressable>         
           </View>
 

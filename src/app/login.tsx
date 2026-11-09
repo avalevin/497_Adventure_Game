@@ -1,330 +1,249 @@
 import { useState } from 'react';
 import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-const INK = '#343434';
-const PAPER = '#f3f3f3';
-const FRAME = '#dedede';
+type DemoAccount = { email: string; password: string; username: string };
 
-const destinations = [
-  { label: 'HOME', page: '', icon: 'home' as const },
-  { label: 'PETS', page: 'pets',icon: 'paw' as const },
-  { label: 'ME', page: 'me', icon: 'person' as const },
+// In-memory demo database. Accounts created here last only until the app reloads.
+const demoAccounts: DemoAccount[] = [
+  { email: 'adventurer@example.com', password: 'quest123', username: 'Adventurer' },
 ];
 
-const router = useRouter();
+const INK = '#343434';
+const PAPER = '#f3f3f3';
 
-export default function Index() {
-  const [selectedTab, setSelectedTab] = useState('PETS');
+export default function LoginScreen() {
+  const router = useRouter();
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState('');
+
+  const submit = () => {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password.trim()) {
+      setMessage('Enter your email and password to continue.');
+      return;
+    }
+
+    if (isSignUp) {
+      if (!username.trim()) {
+        setMessage('Choose a player name to create your account.');
+        return;
+      }
+      if (password.length < 6) {
+        setMessage('Your password needs at least 6 characters.');
+        return;
+      }
+      if (demoAccounts.some((account) => account.email === normalizedEmail)) {
+        setMessage('That email already has an account. Try logging in.');
+        return;
+      }
+
+      demoAccounts.push({ email: normalizedEmail, password, username: username.trim() });
+      Alert.alert('Account created!', `Welcome to the adventure, ${username.trim()}!`, [
+        { text: 'Let’s go', onPress: () => router.replace('/') },
+      ]);
+      return;
+    }
+
+    const account = demoAccounts.find(
+      (candidate) => candidate.email === normalizedEmail && candidate.password === password,
+    );
+    if (!account) {
+      setMessage('We couldn’t find a match. Check your details or create an account.');
+      return;
+    }
+
+    router.replace('/');
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.device}>
-          <View style={styles.systemBar}>
-              <Ionicons name="settings" size={20} color="#fff" />
-          </View>
-
-          <View style={styles.consoleFrame}>
-            <View style={styles.powerLabel}>
-              <View style={styles.powerDot} />
-              <Text style={styles.microText}>POWER</Text>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          <View style={styles.device}>
+            <View style={styles.systemBar}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}>
+                <Ionicons name="arrow-back" size={21} color={INK} />
+              </Pressable>
+              <Text style={styles.systemLabel}>PLAYER ACCESS</Text>
+              <View style={styles.statusDot} />
             </View>
-           
-          </View>
 
-          <Text style={styles.sectionTitle}>GAME TITLE</Text>
-          <Pressable accessibilityRole="button" style={styles.questButton}>
-            <Ionicons name="add" size={48} color="#fff" />
-            <Text style={styles.questLabel}>SELECT QUEST</Text>
-          </Pressable>
+            <View style={styles.screen}>
+              <View style={styles.badge}>
+                <Ionicons name="game-controller" size={25} color="#fff" />
+              </View>
+              <Text style={styles.eyebrow}>YOUR NEXT ADVENTURE AWAITS</Text>
+              <Text style={styles.title}>{isSignUp ? 'NEW PLAYER' : 'WELCOME BACK'}</Text>
+              <Text style={styles.subtitle}>
+                {isSignUp ? 'Create your player account to begin.' : 'Log in to pick up where you left off.'}
+              </Text>
 
-          <View style={styles.bottomBar}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Quick action" style={styles.largePlus}>
-              <View style={styles.plusHorizontal} />
-              <View style={styles.plusVertical} />
-            </Pressable>
+              <View style={styles.form}>
+                {isSignUp && (
+                  <Field
+                    label="PLAYER NAME"
+                    icon="person-outline"
+                    value={username}
+                    onChangeText={setUsername}
+                    placeholder="What should we call you?"
+                    autoCapitalize="words"
+                    returnKeyType="next"
+                  />
+                )}
+                <Field
+                  label="EMAIL"
+                  icon="mail-outline"
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="you@example.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  returnKeyType="next"
+                />
+                <Field
+                  label="PASSWORD"
+                  icon="lock-closed-outline"
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder={isSignUp ? 'At least 6 characters' : 'Enter your password'}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  returnKeyType="done"
+                  onSubmitEditing={submit}
+                />
 
-            <View style={styles.destinations}>
-              {destinations.map((destination) => {
-                const active = selectedTab === destination.label;
-                return (
+                {!!message && <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text>}
+
+                <Pressable accessibilityRole="button" style={styles.submitButton} onPress={submit}>
+                  <Text style={styles.submitText}>{isSignUp ? 'CREATE ACCOUNT' : 'LOG IN'}</Text>
+                  <Ionicons name="arrow-forward" size={19} color="#fff" />
+                </Pressable>
+
+                <View style={styles.switchRow}>
+                  <Text style={styles.switchPrompt}>{isSignUp ? 'Already have an account?' : 'New to the adventure?'}</Text>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    key={destination.page}
-                    onPress={() => router.navigate(`../${destination.page}`)}
-                    style={styles.destination}
+                    onPress={() => { setIsSignUp(!isSignUp); setMessage(''); }}
                   >
-                    <View style={[styles.destinationIcon, active && styles.activeDestination]}>
-                      <Ionicons name={destination.icon} size={24} color="#fff" />
-                    </View>
-                    <Text style={styles.destinationLabel}>{destination.label}</Text>
+                    <Text style={styles.switchAction}>{isSignUp ? 'Log in' : 'Sign up'}</Text>
                   </Pressable>
-                );
-              })}
+                </View>
+              </View>
+
+              {!isSignUp && (
+                <View style={styles.demoCard}>
+                  <Text style={styles.demoTitle}>DEMO PLAYER</Text>
+                  <Text style={styles.demoText}>adventurer@example.com</Text>
+                  <Text style={styles.demoText}>Password: quest123</Text>
+                </View>
+              )}
+              <Text style={styles.note}>Demo accounts are stored on this device for this session only.</Text>
+            </View>
+            <View style={styles.grip}>
+              <View style={styles.gripLine} /><View style={styles.gripLine} /><View style={styles.gripLine} />
             </View>
           </View>
-
-          <View style={styles.grip}>
-            <View style={styles.gripLine} />
-            <View style={styles.gripLine} />
-            <View style={styles.gripLine} />
-          </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
+type FieldProps = {
+  label: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+  [key: string]: unknown;
+};
+
+function Field({ label, icon, ...inputProps }: FieldProps) {
+  return (
+    <View style={styles.fieldWrap}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View style={styles.inputShell}>
+        <Ionicons name={icon} size={19} color="#777" />
+        <TextInput
+          {...inputProps}
+          style={styles.input}
+          placeholderTextColor="#999"
+          accessibilityLabel={label}
+        />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#f6f6f6',
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-  },
+  flex: { flex: 1 },
+  safeArea: { flex: 1, backgroundColor: '#e8e8e8' },
+  scrollContent: { flexGrow: 1, padding: 10 },
   device: {
-    flex: 1,
-    minHeight: 500,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: '#929292',
-    borderRadius: 25,
-    backgroundColor: FRAME,
+    flex: 1, minHeight: 700, overflow: 'hidden', borderWidth: 2,
+    borderColor: '#929292', borderRadius: 26, backgroundColor: '#d9d9d9',
   },
   systemBar: {
-    height: 34,
-    justifyContent: 'center',
-    paddingHorizontal: 17,
-    borderBottomWidth: 1,
-    borderBottomColor: '#c6c6c6',
+    height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 17, borderBottomWidth: 1, borderBottomColor: '#c6c6c6',
   },
-  systemText: {
-    color: '#777',
-    fontSize: 9,
-    fontWeight: '600',
-    letterSpacing: 0.3,
+  systemLabel: { color: '#777', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  statusDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#758e70' },
+  screen: {
+    flex: 1, alignItems: 'center', margin: 13, paddingHorizontal: 22, paddingTop: 25,
+    paddingBottom: 22, backgroundColor: PAPER,
   },
-  consoleFrame: {
-    flex: 1,
-    minHeight: 415,
-    marginHorizontal: 13,
-    marginTop: 20,
-    marginBottom: 11,
-    paddingTop: 17,
-    paddingHorizontal: 14,
-    paddingBottom: 12,
-    borderRadius: 10,
-    backgroundColor: '#303030',
+  badge: {
+    width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 16,
+    backgroundColor: INK, marginBottom: 14,
   },
-  powerLabel: {
-    position: 'absolute',
-    top: 4,
-    left: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+  eyebrow: { color: '#777', fontSize: 9, fontWeight: '700', letterSpacing: 1.1, textAlign: 'center' },
+  title: { marginTop: 7, color: INK, fontSize: 27, fontWeight: '900', letterSpacing: 0.7, fontFamily: 'monospace' },
+  subtitle: { marginTop: 7, color: '#777', fontSize: 13, textAlign: 'center' },
+  form: { width: '100%', maxWidth: 420, marginTop: 25 },
+  fieldWrap: { marginBottom: 15 },
+  fieldLabel: { marginBottom: 7, color: '#555', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  inputShell: {
+    minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13,
+    borderWidth: 1, borderColor: '#c9c9c9', borderRadius: 10, backgroundColor: '#fff',
   },
-  powerDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#c9c9c9',
+  input: { flex: 1, minHeight: 50, color: INK, fontSize: 14, paddingVertical: 10 },
+  error: { marginTop: -4, marginBottom: 12, color: '#a13e36', fontSize: 12, lineHeight: 17 },
+  submitButton: {
+    minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9,
+    borderRadius: 10, backgroundColor: INK,
   },
-  microText: {
-    color: '#ccc',
-    fontSize: 7,
-    letterSpacing: 0.5,
+  submitText: { color: '#fff', fontSize: 13, fontWeight: '900', letterSpacing: 1 },
+  switchRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginTop: 17 },
+  switchPrompt: { color: '#777', fontSize: 12 },
+  switchAction: { color: INK, fontSize: 12, fontWeight: '900', textDecorationLine: 'underline' },
+  demoCard: {
+    width: '100%', maxWidth: 420, marginTop: 23, padding: 13, borderWidth: 1,
+    borderColor: '#d3d3d3', borderRadius: 10, backgroundColor: '#eaeaea',
   },
-  gameScreen: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: '12%',
-    backgroundColor: PAPER,
-  },
-  eyebrow: {
-    color: '#686868',
-    fontSize: 10,
-    letterSpacing: 0.4,
-    textAlign: 'center',
-  },
-  gameTitle: {
-    marginTop: 14,
-    marginBottom: 13,
-    color: '#2d2d2d',
-    fontSize: 34,
-    fontWeight: '900',
-    lineHeight: 39,
-    letterSpacing: 1,
-    textAlign: 'center',
-    fontFamily: 'monospace',
-  },
-  artBox: {
-    width: '100%',
-    height: '38%',
-    minHeight: 118,
-    maxHeight: 190,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: INK,
-    backgroundColor: '#e6e6e6',
-    paddingBottom: 8,
-  },
-  diagonalOne: {
-    position: 'absolute',
-    width: '135%',
-    height: 1,
-    backgroundColor: '#999',
-    transform: [{ rotate: '31deg' }],
-  },
-  diagonalTwo: {
-    position: 'absolute',
-    width: '135%',
-    height: 1,
-    backgroundColor: '#999',
-    transform: [{ rotate: '-31deg' }],
-  },
-  welcome: {
-    color: '#666',
-    fontSize: 9,
-  },
-  startPrompt: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    marginTop: 10,
-  },
-  playIcon: {
-    fontSize: 16,
-  },
-  startPromptText: {
-    color: INK,
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: 0.3,
-    fontFamily: 'monospace',
-  },
-  helperCopy: {
-    alignSelf: 'stretch',
-    marginTop: 16,
-    color: '#777',
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: 0.2,
-  },
-  sectionTitle: {
-    marginHorizontal: 18,
-    marginTop: 0,
-    marginBottom: 12,
-    color: '#666',
-    fontSize: 14,
-    fontWeight: '800',
-    letterSpacing: 0.4,
-    fontFamily: 'monospace',
-  },
-  questButton: {
-    minHeight: 76,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 13,
-    marginHorizontal: 13,
-    paddingHorizontal: 15,
-    borderRadius: 15,
-    backgroundColor: '#858585',
-  },
-  questLabel: {
-    color: '#fff',
-    fontSize: 20,
-    fontWeight: '900',
-    lineHeight: 24,
-    letterSpacing: 0.5,
-    fontFamily: 'monospace',
-  },
-  bottomBar: {
-    minHeight: 116,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 21,
-    paddingTop: 10,
-    paddingBottom: 12,
-  },
-  largePlus: {
-    width: 108,
-    height: 108,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  plusHorizontal: {
-    position: 'absolute',
-    width: 108,
-    height: 36,
-    borderRadius: 5,
-    backgroundColor: INK,
-  },
-  plusVertical: {
-    position: 'absolute',
-    width: 36,
-    height: 108,
-    borderRadius: 5,
-    backgroundColor: INK,
-  },
-  destinations: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
-  },
-  destination: {
-    minWidth: 54,
-    alignItems: 'center',
-    gap: 5,
-  },
-  destinationIcon: {
-    width: 55,
-    height: 55,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 28,
-    backgroundColor: '#888',
-  },
-  activeDestination: {
-    backgroundColor: '#3b3b3b',
-  },
-  destinationLabel: {
-    color: '#777',
-    fontSize: 8,
-    letterSpacing: 0.2,
-  },
-  grip: {
-    height: 47,
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 11,
-    paddingRight: 40,
-    paddingTop: 5,
-  },
-  gripLine: {
-    width: 7,
-    height: 48,
-    borderRadius: 4,
-    backgroundColor: '#bdbdbd',
-    transform: [{ rotate: '26deg' }],
-  },
+  demoTitle: { marginBottom: 5, color: '#777', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  demoText: { color: '#555', fontSize: 12, lineHeight: 18, fontFamily: 'monospace' },
+  note: { maxWidth: 300, marginTop: 16, color: '#888', fontSize: 10, lineHeight: 15, textAlign: 'center' },
+  grip: { height: 25, flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingRight: 27 },
+  gripLine: { width: 5, height: 25, borderRadius: 3, backgroundColor: '#bdbdbd', transform: [{ rotate: '26deg' }] },
 });

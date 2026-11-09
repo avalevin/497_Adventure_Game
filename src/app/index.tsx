@@ -39,7 +39,7 @@ export default function Index() {
             </View>
             <View style={styles.gameScreen}>
               <Text style={styles.eyebrow}>A COZY OUTDOOR ADVENTURE</Text>
-              <Text style={styles.gameTitle}>GAME{'\n'}TITLE</Text>
+              <Text style={styles.gameTitle}>Adventure Quest</Text>
 
               <View style={styles.artBox}>
                 <View style={styles.diagonalOne} />
@@ -47,7 +47,7 @@ export default function Index() {
                 <Text style={styles.welcome}>WELCOME</Text>
               </View>
 
-              <Pressable accessibilityRole="button" style={styles.startPrompt} onPress={() => router.navigate('../tutorial')}>
+              <Pressable accessibilityRole="button" style={styles.startPrompt} onPress={() => router.navigate('../login')}>
                 <Text style={styles.playIcon}>▶️</Text>
                 <Text style={styles.startPromptText}>PRESS BEGIN TO START</Text>
               </Pressable>
@@ -60,7 +60,7 @@ export default function Index() {
             </View>
           </View>
 
-          <Text style={styles.sectionTitle}>GAME TITLE</Text>
+          <Text style={styles.sectionTitle}>Adventure Quest</Text>
           <Pressable accessibilityRole="button" style={styles.questButton} onPress={() => router.navigate('../quests')}>
             <Ionicons name="add" size={48} color="#fff" />
             <Text style={styles.questLabel}>BEGIN NEW{'\n'}QUEST</Text>
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#929292',
     borderRadius: 25,
-    backgroundColor: FRAME,
+    backgroundColor: '#ACD7EC',
   },
   systemBar: {
     height: 34,
