@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  Image
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -83,10 +84,15 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.screen}>
-              <View style={styles.badge}>
-                <Ionicons name="game-controller" size={25} color="#fff" />
-              </View>
-              <Text style={styles.eyebrow}>YOUR NEXT ADVENTURE AWAITS</Text>
+                <Image
+                  source={require('../assets/swamp.png')}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    // resizeMode: 'contain',
+                    borderRadius: 16,
+                  }}
+                />
               <Text style={styles.title}>{isSignUp ? 'NEW PLAYER' : 'WELCOME BACK'}</Text>
               <Text style={styles.subtitle}>
                 {isSignUp ? 'Create your player account to begin.' : 'Log in to pick up where you left off.'}
@@ -215,7 +221,7 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, padding: 10 },
   device: {
     flex: 1, minHeight: 700, overflow: 'hidden', borderWidth: 2,
-    borderColor: '#929292', borderRadius: 26, backgroundColor: '#d9d9d9',
+    borderColor: '#929292', borderRadius: 26, backgroundColor: '#ACD7EC',
   },
   systemBar: {
     height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

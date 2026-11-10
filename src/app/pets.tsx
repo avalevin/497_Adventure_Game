@@ -24,14 +24,11 @@ export default function PetsScreen() {
   return (
     <GameFrame activeTab="PETS">
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.gameContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>QUESTS MAKE NEW FRIENDS</Text>
-        <Text style={styles.title}>YOUR PETS</Text>
-
         <View style={styles.progressCard}>
           <View style={styles.progressIcon}><Ionicons name="paw" size={21} color="#fff" /></View>
           <View style={styles.progressCopy}>
             <Text style={styles.progressTitle}>Collection progress</Text>
-            <Text style={styles.progressHint}>{earnedPets.length} earned · {unlockedPets.length} ready to view</Text>
+            <Text style={styles.progressHint}>{earnedPets.length} earned · {unlockedPets.length} ready to hatch</Text>
           </View>
           <Text style={styles.progressCount}>{earnedPets.length}/{pets.length}</Text>
         </View>
@@ -70,7 +67,6 @@ export default function PetsScreen() {
           ))}
         </View>
 
-        <Text style={styles.footerNote}>Pet art is a placeholder. Quest rewards will connect here later.</Text>
       </ScrollView>
     </GameFrame>
   );
@@ -78,9 +74,10 @@ export default function PetsScreen() {
 
 function PetSection({ title, caption, pets: sectionPets, onView }: { title: string; caption: string; pets: Pet[]; onView: (id: string) => void }) {
   return (
+
     <View style={styles.petSection}>
       <View style={styles.sectionHeading}>
-        <View><Text style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionCaption}>{caption}</Text></View>
+        <View><Text style={[styles.sectionTitle, styles.textBackground]}>{title}</Text><Text style={[styles.sectionCaption, styles.textBackground]}>{caption}</Text></View>
         <Text style={styles.sectionCount}>{sectionPets.length}</Text>
       </View>
       <View style={styles.petGrid}>
@@ -104,7 +101,7 @@ const styles = StyleSheet.create({
   bodyScroll: { width: '100%' },
   gameContent: { flexGrow: 1, alignItems: 'center', paddingBottom: 12 },
   eyebrow: { color: '#777', fontSize: 9, fontWeight: '700', letterSpacing: 1 },
-  title: { marginTop: 4, marginBottom: 10, color: INK, fontSize: 24, fontWeight: '900', letterSpacing: 0.6, fontFamily: 'monospace' },
+  title: { marginTop: 0, marginBottom: 10, color: INK, fontSize: 24, fontWeight: '900', letterSpacing: 0.6, fontFamily: 'monospace' },
   progressCard: { width: '100%', minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 11, borderRadius: 10, backgroundColor: '#e8e8e8' },
   progressIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: '#478978' },
   progressCopy: { flex: 1 },
@@ -135,4 +132,11 @@ const styles = StyleSheet.create({
   petCopy: { flex: 1 },
   lockedName: { color: '#777', fontSize: 11, fontWeight: '900' },
   footerNote: { marginTop: 9, color: '#999', fontSize: 8, textAlign: 'center' },
+    textBackground: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 5,
+    overflow: 'hidden',
+  },
 });

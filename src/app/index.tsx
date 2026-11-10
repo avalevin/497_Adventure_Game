@@ -37,7 +37,7 @@ export default function Index() {
       {/* <Text style={styles.gameTitle}>Adventure Quest</Text> */}
 
 
-      // to add: if user is logged in, show "pets", else show "press begin to start" prompt
+      {/* // to add: if user is logged in, show "pets", else show "press begin to start" prompt */}
       <Pressable accessibilityRole="button" style={styles.startPrompt} onPress={() => router.navigate('/login')}>
         <Text style={styles.playIcon}>▶️</Text>
         <Text style={styles.startPromptText}>PRESS BEGIN TO START</Text>

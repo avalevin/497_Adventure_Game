@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   powerLabel: { position: 'absolute', top: 4, left: 11, flexDirection: 'row', alignItems: 'center', gap: 4 },
   powerDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#c9c9c9' },
   microText: { color: '#ccc', fontSize: 7, letterSpacing: 0.5 },
-  gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 20, paddingTop: '12%', backgroundImage: `./assets/swamp.png')`},
+  gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 10, paddingTop: '5%', backgroundImage: `./assets/swamp.png')`},
   bottomBar: { minHeight: 116, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 21, paddingTop: 10, paddingBottom: 12 },
   largePlus: { width: 108, height: 108, alignItems: 'center', justifyContent: 'center' },
   plusHorizontal: { position: 'absolute', width: 108, height: 36, borderRadius: 5, backgroundColor: INK },
