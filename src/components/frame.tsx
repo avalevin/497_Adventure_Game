@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
-import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { GameControlsContext, type GameControlsContextValue } from './game-control';
+
+type Control = Parameters<GameControlsContextValue['registerControl']>[0];
 
 const INK = '#343434';
-const PAPER = '#f3f3f3';
 
 const destinations = [
   { label: 'HOME', route: '/', icon: 'home' as const },
@@ -22,10 +25,54 @@ type GameFrameProps = {
 
 export default function GameFrame({ children, activeTab, footer }: GameFrameProps) {
   const router = useRouter();
+  const [controls, setControls] = useState<Control[]>([]);
+  const [focusedControlId, setFocusedControlId] = useState<string | null>(null);
+
+  const registerControl = useCallback((control: Control) => {
+    setControls((current) => {
+      const index = current.findIndex((item) => item.id === control.id);
+      if (index === -1) return [...current, control];
+      const next = [...current];
+      next[index] = control;
+      return next;
+    });
+    setFocusedControlId((current) => current || control.id);
+  }, []);
+
+  const unregisterControl = useCallback((id: string) => {
+    setControls((current) => current.filter((control) => control.id !== id));
+    setFocusedControlId((current) => current === id ? null : current);
+  }, []);
+
+  const moveControlFocus = (direction: 'up' | 'down' | 'left' | 'right') => {
+    const available = controls.filter((control) => !control.isDisabled());
+    if (!available.length) {
+      setFocusedControlId(null);
+      return;
+    }
+    const currentIndex = available.findIndex((control) => control.id === focusedControlId);
+    const backwards = direction === 'up' || direction === 'left';
+    const nextIndex = currentIndex === -1
+      ? (backwards ? available.length - 1 : 0)
+      : (currentIndex + (backwards ? -1 : 1) + available.length) % available.length;
+    setFocusedControlId(available[nextIndex].id);
+  };
+
+  const activateFocusedControl = () => {
+    const focusedControl = controls.find((control) => control.id === focusedControlId);
+    if (focusedControl && !focusedControl.isDisabled()) focusedControl.activate();
+  };
+
+  const moveSelection = (direction: 'up' | 'down' | 'left' | 'right') => {
+    moveControlFocus(direction);
+  };
+
+  const controlsContext: GameControlsContextValue = { focusedControlId, registerControl, unregisterControl };
 
   return (
+    <GameControlsContext.Provider value={controlsContext}>
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <View style={styles.screenInset}>
         <View style={styles.device}>
           <View style={styles.systemBar}>
             <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')}>
@@ -51,9 +98,26 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
           {footer}
 
           <View style={styles.bottomBar}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Quick action" style={styles.largePlus}>
+            <View style={styles.directionalPad}>
               <View style={styles.plusHorizontal} />
               <View style={styles.plusVertical} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Move game selection up" onPress={() => moveSelection('up')} style={[styles.directionButton, styles.moveUp]}>
+                <Ionicons name="chevron-up" size={16} color="#fff" />
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Move game selection down" onPress={() => moveSelection('down')} style={[styles.directionButton, styles.moveDown]}>
+                <Ionicons name="chevron-down" size={16} color="#fff" />
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Move game selection left" onPress={() => moveSelection('left')} style={[styles.directionButton, styles.moveLeft]}>
+                <Ionicons name="chevron-back" size={16} color="#fff" />
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Move game selection right" onPress={() => moveSelection('right')} style={[styles.directionButton, styles.moveRight]}>
+                <Ionicons name="chevron-forward" size={16} color="#fff" />
+              </Pressable>
+            </View>
+
+            <Pressable accessibilityRole="button" accessibilityLabel="Select focused game item" onPress={activateFocusedControl} style={styles.selectButton}>
+              <Ionicons name="checkmark" size={17} color="#fff" />
+              <Text style={styles.selectLabel}>SELECT</Text>
             </Pressable>
 
             <View style={styles.destinations}>
@@ -63,12 +127,13 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
                   <Pressable
                     key={destination.route}
                     accessibilityRole="button"
+                    accessibilityLabel={`Open ${destination.label} destination`}
                     accessibilityState={{ selected: active }}
                     onPress={() => router.navigate(destination.route)}
                     style={styles.destination}
                   >
                     <View style={[styles.destinationIcon, active && styles.activeDestination]}>
-                      <Ionicons name={destination.icon} size={24} color="#fff" />
+                      <Ionicons name={destination.icon} size={20} color="#fff" />
                     </View>
                     <Text style={styles.destinationLabel}>{destination.label}</Text>
                   </Pressable>
@@ -83,42 +148,41 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
             <View style={styles.gripLine} />
           </View>
         </View>
-      </ScrollView>
+      </View>
     </SafeAreaView>
+    </GameControlsContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#f6f6f6' },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 7, paddingVertical: 5 },
-  
-  device: {
-   overflow: 'hidden', backgroundColor: '#ACD7EC',
-  },
+  screenInset: { flex: 1, paddingHorizontal: 7, paddingVertical: 5 },
+  device: { flex: 1, width: '100%', overflow: 'hidden', backgroundColor: '#ACD7EC' },
   systemBar: { height: 34, justifyContent: 'center', paddingHorizontal: 17, borderBottomWidth: 1, borderBottomColor: '#c6c6c6' },
   consoleFrame: {
-    flex: 1, minHeight: 415, marginHorizontal: 13, marginTop: 20, marginBottom: 11,
+    flex: 1, minHeight: 0, marginHorizontal: 13, marginTop: 20, marginBottom: 11,
     paddingTop: 17, paddingHorizontal: 14, paddingBottom: 12, borderRadius: 10, backgroundColor: '#303030',
   },
   powerLabel: { position: 'absolute', top: 4, left: 11, flexDirection: 'row', alignItems: 'center', gap: 4 },
   powerDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#c9c9c9' },
   microText: { color: '#ccc', fontSize: 7, letterSpacing: 0.5 },
   gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 10, paddingTop: '5%', backgroundImage: `./assets/swamp.png')`},
-  bottomBar: { minHeight: 116, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 21, paddingTop: 10, paddingBottom: 12 },
-  largePlus: { width: 108, height: 108, alignItems: 'center', justifyContent: 'center' },
-  plusHorizontal: { position: 'absolute', width: 108, height: 36, borderRadius: 5, backgroundColor: INK },
-  plusVertical: { position: 'absolute', width: 36, height: 108, borderRadius: 5, backgroundColor: INK },
-  destinations: {
-    flex: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-    alignContent: 'flex-start',
-    gap: 10,
-  },  destination: { width: 54, alignItems: 'center', gap: 5 },
-  destinationIcon: { width: 55, height: 55, alignItems: 'center', justifyContent: 'center', borderRadius: 28, backgroundColor: '#888' },
+  bottomBar: { minHeight: 126, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7, paddingHorizontal: 10, paddingVertical: 8 },
+  directionalPad: { width: 76, height: 76, alignItems: 'center', justifyContent: 'center' },
+  plusHorizontal: { position: 'absolute', width: 76, height: 25, borderRadius: 5, backgroundColor: INK },
+  plusVertical: { position: 'absolute', width: 25, height: 76, borderRadius: 5, backgroundColor: INK },
+  directionButton: { position: 'absolute', width: 25, height: 25, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
+  moveUp: { top: 0, left: 25 },
+  moveDown: { bottom: 0, left: 25 },
+  moveLeft: { left: 0, top: 25 },
+  moveRight: { right: 0, top: 25 },
+  selectButton: { width: 46, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: INK },
+  selectLabel: { marginTop: 1, color: '#fff', fontSize: 6, fontWeight: '900', letterSpacing: 0.4 },
+  destinations: { width: 120, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 },
+  destination: { width: 57, alignItems: 'center', gap: 3, padding: 2, borderWidth: 2, borderColor: 'transparent', borderRadius: 9 },
+  destinationIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: '#888' },
   activeDestination: { backgroundColor: '#3b3b3b' },
-  destinationLabel: { color: '#777', fontSize: 8, letterSpacing: 0.2 },
+  destinationLabel: { color: '#777', fontSize: 7, fontWeight: '800', letterSpacing: 0.2 },
   grip: { height: 47, flexDirection: 'row', justifyContent: 'flex-end', gap: 11, paddingRight: 40, paddingTop: 5 },
   gripLine: { width: 7, height: 48, borderRadius: 4, backgroundColor: '#bdbdbd', transform: [{ rotate: '26deg' }] },
 });

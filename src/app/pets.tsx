@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import GameFrame from '../components/frame';
 import { useUserData } from '../hooks/useUserData';
 import { PET_CATALOG, type PetType } from '../lib/userData';
+import { GameControlPressable } from '../components/game-control';
 
 const INK = '#343434';
 export default function PetsScreen() {
@@ -37,9 +38,9 @@ export default function PetsScreen() {
               <Text style={styles.detailEyebrow}>YOUR COMPANION</Text>
               <Text style={styles.detailName}>{viewedPet.petName}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close pet preview" onPress={() => setSelectedPet(null)}>
+            <GameControlPressable controlId="pets:close-preview" accessibilityRole="button" accessibilityLabel="Close pet preview" onPress={() => setSelectedPet(null)}>
               <Ionicons name="close-circle" size={23} color="#777" />
-            </Pressable>
+            </GameControlPressable>
           </View>
         )}
 
@@ -82,14 +83,14 @@ function PetSection({ title, caption, pets, onView }: {
       </View>
       <View style={styles.petGrid}>
         {pets.map((pet) => (
-          <Pressable key={pet.petType} accessibilityRole="button" accessibilityLabel={`View ${pet.petName}`} onPress={() => onView(pet.petType)} style={styles.petCard}>
+          <GameControlPressable key={pet.petType} controlId={`pets:view:${pet.petType}`} accessibilityRole="button" accessibilityLabel={`View ${pet.petName}`} onPress={() => onView(pet.petType)} style={styles.petCard}>
             <View style={styles.petArt}>
               <Image source={pet.image} style={styles.petImage} resizeMode="contain" accessibilityLabel={pet.petName} />
               <View style={styles.artBadge}><Ionicons name="checkmark" size={12} color={INK} /></View>
             </View>
             <Text style={styles.petName}>{pet.petName}</Text>
             <Text style={styles.petKind}>{pet.petType.toUpperCase()}</Text>
-          </Pressable>
+          </GameControlPressable>
         ))}
       </View>
     </View>
@@ -97,7 +98,7 @@ function PetSection({ title, caption, pets, onView }: {
 }
 
 const styles = StyleSheet.create({
-  bodyScroll: { width: '100%' },
+  bodyScroll: { flex: 1, width: '100%' },
   gameContent: { flexGrow: 1, alignItems: 'center', paddingBottom: 12 },
   progressCard: { width: '100%', minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 11, borderRadius: 10, backgroundColor: '#e8e8e8' },
   progressIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: '#478978' },

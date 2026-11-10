@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import GameFrame from '../components/frame';
 import { useUserData } from '../hooks/useUserData';
 import { completeQuestForUser, PET_CATALOG, type DiscoveryType, type Pet } from '../lib/userData';
+import { GameControlPressable } from '../components/game-control';
 
 const INK = '#343434';
 const quests = [
@@ -73,7 +74,7 @@ export default function QuestsScreen() {
           {quests.map((quest) => {
             const active = selectedQuest === quest.id;
             return (
-              <Pressable key={quest.id} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => chooseQuest(quest.id)} style={[styles.questCard, active && styles.selectedQuestCard]}>
+              <GameControlPressable key={quest.id} controlId={`quests:quest:${quest.id}`} accessibilityRole="button" accessibilityLabel={`Choose ${quest.title}`} accessibilityState={{ selected: active }} onPress={() => chooseQuest(quest.id)} style={[styles.questCard, active && styles.selectedQuestCard]}>
                 <View style={[styles.questIcon, { backgroundColor: quest.color }]}><Ionicons name={quest.icon} size={21} color="#fff" /></View>
                 <View style={styles.questCopy}>
                   <Text style={styles.questTag}>{quest.tag}</Text>
@@ -81,7 +82,7 @@ export default function QuestsScreen() {
                   <Text style={styles.questPrompt}>{quest.prompt}</Text>
                 </View>
                 <Ionicons name={active ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={active ? '#478978' : '#aaa'} />
-              </Pressable>
+              </GameControlPressable>
             );
           })}
         </View>
@@ -91,19 +92,19 @@ export default function QuestsScreen() {
           {reportMethods.map((method) => {
             const active = selectedMethod === method.id;
             return (
-              <Pressable key={method.id} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => chooseMethod(method.id)} style={[styles.methodCard, active && styles.selectedMethodCard]}>
+              <GameControlPressable key={method.id} controlId={`quests:method:${method.id}`} accessibilityRole="button" accessibilityLabel={`Choose ${method.title}`} accessibilityState={{ selected: active }} onPress={() => chooseMethod(method.id)} style={[styles.methodCard, active && styles.selectedMethodCard]}>
                 <Ionicons name={method.icon} size={20} color={active ? '#fff' : INK} />
                 <Text style={[styles.methodTitle, active && styles.selectedMethodText]}>{method.title}</Text>
                 <Text style={[styles.methodDetail, active && styles.selectedMethodText]}>{method.detail}</Text>
-              </Pressable>
+              </GameControlPressable>
             );
           })}
         </View>
 
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !selectedMethod || saving || userLoading || completed }} disabled={!selectedMethod || saving || userLoading || completed} onPress={completeQuest} style={[styles.beginButton, (!selectedMethod || saving || userLoading || completed) && styles.disabledButton]}>
+        <GameControlPressable controlId="quests:complete" accessibilityRole="button" accessibilityLabel="Complete quest" accessibilityState={{ disabled: !selectedMethod || saving || userLoading || completed }} disabled={!selectedMethod || saving || userLoading || completed} onPress={completeQuest} style={[styles.beginButton, (!selectedMethod || saving || userLoading || completed) && styles.disabledButton]}>
           <Text style={styles.beginLabel}>{saving ? 'SAVING…' : completed ? 'QUEST COMPLETED!' : 'COMPLETE QUEST'}</Text>
           <Ionicons name={completed ? 'checkmark' : 'arrow-forward'} size={19} color="#fff" />
-        </Pressable>
+        </GameControlPressable>
         {!!(completionError || userError) && <Text accessibilityLiveRegion="polite" style={styles.error}>{completionError || userError}</Text>}
         {completed && awardedPet && (
           <View accessibilityLiveRegion="polite" style={styles.newPetCard}>
@@ -119,7 +120,7 @@ export default function QuestsScreen() {
 }
 
 const styles = StyleSheet.create({
-  contentScroll: { width: '100%', maxWidth: '100%', flexShrink: 1 },
+  contentScroll: { flex: 1, width: '100%', maxWidth: '100%', flexShrink: 1 },
   content: { flexGrow: 1, alignItems: 'center', paddingBottom: 12 },
   eyebrow: { color: '#686868', fontSize: 10, letterSpacing: 0.4, textAlign: 'center' },
   gameTitle: { marginTop: 10, marginBottom: 8, color: '#2d2d2d', fontSize: 25, fontWeight: '900', lineHeight: 30, letterSpacing: 1, textAlign: 'center', fontFamily: 'monospace' },

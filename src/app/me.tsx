@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import GameFrame from '../components/frame';
 import { useUserData } from '../hooks/useUserData';
 import { updateUserAvatar } from '../lib/userData';
+import { GameControlPressable } from '../components/game-control';
 
 const INK = '#343434';
 const outfits = ['Dress', 'Pants'] as const;
@@ -61,7 +62,7 @@ export default function MeScreen() {
             <View style={styles.optionCopy}><Text style={styles.optionTitle}>Skin tone</Text></View>
             <View style={styles.swatches}>
               {skinTones.map((color, index) => (
-                <Pressable key={color} accessibilityRole="button" accessibilityLabel={`Skin tone ${index + 1}`} accessibilityState={{ selected: skinIndex === index }} onPress={() => updateAvatar(outfitIndex * skinTones.length + index)} style={[styles.swatch, { backgroundColor: color }, skinIndex === index && styles.selectedSwatch]} />
+                <GameControlPressable key={color} controlId={`me:skin:${index}`} accessibilityRole="button" accessibilityLabel={`Skin tone ${index + 1}`} accessibilityState={{ selected: skinIndex === index }} onPress={() => updateAvatar(outfitIndex * skinTones.length + index)} style={[styles.swatch, { backgroundColor: color }, skinIndex === index && styles.selectedSwatch]} />
               ))}
             </View>
           </View>
@@ -70,9 +71,9 @@ export default function MeScreen() {
             <View style={styles.optionCopy}><Text style={styles.optionTitle}>Outfit</Text></View>
             <View style={styles.swatches}>
               {outfits.map((outfit, index) => (
-                <Pressable key={outfit} accessibilityRole="button" accessibilityLabel={outfit} accessibilityState={{ selected: outfitIndex === index }} onPress={() => updateAvatar(index * skinTones.length + skinIndex)} style={[styles.outfitChoice, outfitIndex === index && styles.selectedOutfit]}>
+                <GameControlPressable key={outfit} controlId={`me:outfit:${index}`} accessibilityRole="button" accessibilityLabel={outfit} accessibilityState={{ selected: outfitIndex === index }} onPress={() => updateAvatar(index * skinTones.length + skinIndex)} style={[styles.outfitChoice, outfitIndex === index && styles.selectedOutfit]}>
                   <Text style={[styles.outfitLabel, outfitIndex === index && styles.selectedOutfitLabel]}>{outfit}</Text>
-                </Pressable>
+                </GameControlPressable>
               ))}
             </View>
           </View>
@@ -91,7 +92,7 @@ export default function MeScreen() {
 }
 
 const styles = StyleSheet.create({
-  bodyScroll: { width: '100%' },
+  bodyScroll: { flex: 1, width: '100%' },
   gameContent: { flexGrow: 1, alignItems: 'center', paddingBottom: 12 },
   eyebrow: { color: '#777', fontSize: 9, fontWeight: '700', letterSpacing: 1 },
   title: { color: INK, fontSize: 23, fontWeight: '900', textAlign: 'center',letterSpacing: 0.6, fontFamily: 'monospace' },

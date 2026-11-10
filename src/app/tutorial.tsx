@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import GameFrame from '../components/frame';
+import { GameControlPressable } from '../components/game-control';
 
 const INK = '#343434';
 
@@ -10,7 +11,7 @@ export default function TutorialScreen() {
 
   return (
     <GameFrame>
-      <View style={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.eyebrow}>WELCOME, ADVENTURER</Text>
         <Text style={styles.title}>HOW TO PLAY</Text>
         <Text style={styles.description}>Choose a little quest, explore outside with your grown-up, and share what you discover.</Text>
@@ -19,11 +20,11 @@ export default function TutorialScreen() {
           <Step number="2" title="Explore together" detail="Stay with your grown-up as you look around." icon="leaf-outline" />
           <Step number="3" title="Share what you saw" detail="Draw it, record it, or write about it." icon="color-palette-outline" />
         </View>
-        <Pressable accessibilityRole="button" style={styles.button} onPress={() => router.replace('/')}>
+        <GameControlPressable controlId="tutorial:continue" accessibilityRole="button" accessibilityLabel="Continue to home" style={styles.button} onPress={() => router.replace('/')}>
           <Text style={styles.buttonText}>START ADVENTURING</Text>
           <Ionicons name="arrow-forward" size={18} color="#fff" />
-        </Pressable>
-      </View>
+        </GameControlPressable>
+      </ScrollView>
     </GameFrame>
   );
 }
@@ -41,7 +42,8 @@ function Step({ number, title, detail, icon }: { number: string; title: string; 
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 18 },
+  scroll: { flex: 1, width: '100%' },
+  content: { width: '100%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 18 },
   eyebrow: { color: '#777', fontSize: 9, fontWeight: '700', letterSpacing: 1 },
   title: { marginTop: 6, color: INK, fontSize: 27, fontWeight: '900', letterSpacing: 0.7, fontFamily: 'monospace' },
   description: { marginTop: 8, color: '#777', fontSize: 12, lineHeight: 18, textAlign: 'center' },
