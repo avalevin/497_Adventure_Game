@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import GameFrame from '../components/frame';
 
 const INK = '#343434';
-const PAPER = '#f3f3f3';
-
 type ReportMethod = 'draw' | 'record' | 'write';
 
 const quests = [
@@ -22,14 +19,7 @@ const reportMethods: { id: ReportMethod; title: string; detail: string; icon: 'b
   { id: 'write', title: 'Write it', detail: 'Describe it in words', icon: 'pencil' },
 ];
 
-const destinations = [
-  { label: 'HOME', page: 'index', icon: 'add' as const },
-  { label: 'PETS', page: 'pets', icon: 'paw' as const },
-  { label: 'ME', page: 'me', icon: 'person' as const },
-];
-
 export default function QuestsScreen() {
-  const router = useRouter();
   const [selectedQuest, setSelectedQuest] = useState(quests[0].id);
   const [selectedMethod, setSelectedMethod] = useState<ReportMethod | null>(null);
   const [started, setStarted] = useState(false);
@@ -46,143 +36,58 @@ export default function QuestsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.device}>
-          <View style={styles.systemBar}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')}>
-              <Ionicons name="settings" size={20} color="#fff" />
-            </Pressable>
-          </View>
+    <GameFrame activeTab="QUESTS">
+      <ScrollView style={styles.contentScroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={styles.eyebrow}>A COZY OUTDOOR ADVENTURE</Text>
+        <Text style={styles.gameTitle}>PICK A QUEST</Text>
+        <Text style={styles.intro}>Choose something to notice outside. Stay with your grown-up, and look without picking or touching.</Text>
 
-          <View style={styles.consoleFrame}>
-            <View style={styles.powerLabel}>
-              <View style={styles.powerDot} />
-              <Text style={styles.microText}>POWER</Text>
-            </View>
-            <View style={styles.gameScreen}>
-              <ScrollView style={styles.contentScroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                <Text style={styles.eyebrow}>A COZY OUTDOOR ADVENTURE</Text>
-                <Text style={styles.gameTitle}>PICK A QUEST</Text>
-                <Text style={styles.intro}>Choose something to notice outside. Stay with your grown-up, and look without picking or touching.</Text>
-
-                <View style={styles.questList}>
-                  {quests.map((quest) => {
-                    const active = selectedQuest === quest.id;
-                    return (
-                      <Pressable
-                        key={quest.id}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        onPress={() => chooseQuest(quest.id)}
-                        style={[styles.questCard, active && styles.selectedQuestCard]}
-                      >
-                        <View style={[styles.questIcon, { backgroundColor: quest.color }]}>
-                          <Ionicons name={quest.icon} size={21} color="#fff" />
-                        </View>
-                        <View style={styles.questCopy}>
-                          <Text style={styles.questTag}>{quest.tag}</Text>
-                          <Text style={styles.questTitle}>{quest.title}</Text>
-                          <Text style={styles.questPrompt}>{quest.prompt}</Text>
-                        </View>
-                        <Ionicons name={active ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={active ? '#478978' : '#aaa'} />
-                      </Pressable>
-                    );
-                  })}
+        <View style={styles.questList}>
+          {quests.map((quest) => {
+            const active = selectedQuest === quest.id;
+            return (
+              <Pressable key={quest.id} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => chooseQuest(quest.id)} style={[styles.questCard, active && styles.selectedQuestCard]}>
+                <View style={[styles.questIcon, { backgroundColor: quest.color }]}><Ionicons name={quest.icon} size={21} color="#fff" /></View>
+                <View style={styles.questCopy}>
+                  <Text style={styles.questTag}>{quest.tag}</Text>
+                  <Text style={styles.questTitle}>{quest.title}</Text>
+                  <Text style={styles.questPrompt}>{quest.prompt}</Text>
                 </View>
-
-                <Text style={styles.reportHeading}>HOW WILL YOU SHARE IT?</Text>
-                <View style={styles.methodRow}>
-                  {reportMethods.map((method) => {
-                    const active = selectedMethod === method.id;
-                    return (
-                      <Pressable
-                        key={method.id}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        onPress={() => chooseMethod(method.id)}
-                        style={[styles.methodCard, active && styles.selectedMethodCard]}
-                      >
-                        <Ionicons name={method.icon} size={20} color={active ? '#fff' : INK} />
-                        <Text style={[styles.methodTitle, active && styles.selectedMethodText]}>{method.title}</Text>
-                        <Text style={[styles.methodDetail, active && styles.selectedMethodText]}>{method.detail}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: !selectedMethod }}
-                  disabled={!selectedMethod}
-                  onPress={() => setStarted(true)}
-                  style={[styles.beginButton, !selectedMethod && styles.disabledButton]}
-                >
-                  <Text style={styles.beginLabel}>{started ? 'QUEST READY!' : 'LET’S GO!'}</Text>
-                  <Ionicons name={started ? 'checkmark' : 'arrow-forward'} size={19} color="#fff" />
-                </Pressable>
-                {started && (
-                  <Text accessibilityLiveRegion="polite" style={styles.confirmation}>
-                    {currentQuest.title} · {reportMethods.find((method) => method.id === selectedMethod)?.title}. Reporting tools are coming soon.
-                  </Text>
-                )}
-              </ScrollView>
-            </View>
-          </View>
-
-          {/* <Text style={styles.sectionTitle}>Adventure Quest</Text>
-          <Pressable accessibilityRole="button" style={styles.questButton} onPress={() => { setSelectedQuest(quests[0].id); setSelectedMethod(null); setStarted(false); }}>
-            <Ionicons name="refresh" size={32} color="#fff" />
-            <Text style={styles.questLabel}>CHOOSE A{ '\n' }NEW QUEST</Text>
-          </Pressable> */}
-
-          <View style={styles.bottomBar}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Quick action" style={styles.largePlus}>
-              <View style={styles.plusHorizontal} />
-              <View style={styles.plusVertical} />
-            </Pressable>
-            <View style={styles.destinations}>
-              {destinations.map((destination) => {
-                const active = destination.label === 'QUESTS';
-                return (
-                  <Pressable
-                    key={destination.page}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => router.navigate(`../${destination.page}`)}
-                    style={styles.destination}
-                  >
-                    <View style={[styles.destinationIcon, active && styles.activeDestination]}>
-                      <Ionicons name={destination.icon} size={24} color="#fff" />
-                    </View>
-                    <Text style={styles.destinationLabel}>{destination.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={styles.grip}>
-            <View style={styles.gripLine} />
-            <View style={styles.gripLine} />
-            <View style={styles.gripLine} />
-          </View>
+                <Ionicons name={active ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={active ? '#478978' : '#aaa'} />
+              </Pressable>
+            );
+          })}
         </View>
+
+        <Text style={styles.reportHeading}>HOW WILL YOU SHARE IT?</Text>
+        <View style={styles.methodRow}>
+          {reportMethods.map((method) => {
+            const active = selectedMethod === method.id;
+            return (
+              <Pressable key={method.id} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => chooseMethod(method.id)} style={[styles.methodCard, active && styles.selectedMethodCard]}>
+                <Ionicons name={method.icon} size={20} color={active ? '#fff' : INK} />
+                <Text style={[styles.methodTitle, active && styles.selectedMethodText]}>{method.title}</Text>
+                <Text style={[styles.methodDetail, active && styles.selectedMethodText]}>{method.detail}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !selectedMethod }} disabled={!selectedMethod} onPress={() => setStarted(true)} style={[styles.beginButton, !selectedMethod && styles.disabledButton]}>
+          <Text style={styles.beginLabel}>{started ? 'QUEST READY!' : 'LET’S GO!'}</Text>
+          <Ionicons name={started ? 'checkmark' : 'arrow-forward'} size={19} color="#fff" />
+        </Pressable>
+        {started && (
+          <Text accessibilityLiveRegion="polite" style={styles.confirmation}>
+            {currentQuest.title} · {reportMethods.find((method) => method.id === selectedMethod)?.title}. Reporting tools are coming soon.
+          </Text>
+        )}
       </ScrollView>
-    </SafeAreaView>
+    </GameFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#f6f6f6' },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 7, paddingVertical: 5 },
-  device: { flex: 1, minHeight: 500, overflow: 'hidden', borderWidth: 2, borderColor: '#929292', borderRadius: 25, backgroundColor: '#ACD7EC' },
-  systemBar: { height: 34, justifyContent: 'center', paddingHorizontal: 17, borderBottomWidth: 1, borderBottomColor: '#c6c6c6' },
-  consoleFrame: { flex: 1, minHeight: 415, marginHorizontal: 13, marginTop: 20, marginBottom: 11, paddingTop: 17, paddingHorizontal: 14, paddingBottom: 12, borderRadius: 10, backgroundColor: '#303030' },
-  powerLabel: { position: 'absolute', top: 4, left: 11, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  powerDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#c9c9c9' },
-  microText: { color: '#ccc', fontSize: 7, letterSpacing: 0.5 },
-  gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 20, paddingTop: '12%', backgroundColor: PAPER },
   contentScroll: { width: '100%' },
   content: { flexGrow: 1, alignItems: 'center', paddingBottom: 12 },
   eyebrow: { color: '#686868', fontSize: 10, letterSpacing: 0.4, textAlign: 'center' },
@@ -207,18 +112,4 @@ const styles = StyleSheet.create({
   disabledButton: { backgroundColor: '#a8a8a8' },
   beginLabel: { color: '#fff', fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
   confirmation: { marginTop: 7, color: '#5e7b60', fontSize: 9, lineHeight: 13, textAlign: 'center' },
-  sectionTitle: { marginHorizontal: 18, marginTop: 0, marginBottom: 12, color: '#666', fontSize: 14, fontWeight: '800', letterSpacing: 0.4, fontFamily: 'monospace' },
-  questButton: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 13, marginHorizontal: 13, paddingHorizontal: 15, borderRadius: 15, backgroundColor: '#478978' },
-  questLabel: { color: '#fff', fontSize: 20, fontWeight: '900', lineHeight: 24, letterSpacing: 0.5, fontFamily: 'monospace' },
-  bottomBar: { minHeight: 116, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 21, paddingTop: 10, paddingBottom: 12 },
-  largePlus: { width: 108, height: 108, alignItems: 'center', justifyContent: 'center' },
-  plusHorizontal: { position: 'absolute', width: 108, height: 36, borderRadius: 5, backgroundColor: INK },
-  plusVertical: { position: 'absolute', width: 36, height: 108, borderRadius: 5, backgroundColor: INK },
-  destinations: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
-  destination: { minWidth: 54, alignItems: 'center', gap: 5 },
-  destinationIcon: { width: 55, height: 55, alignItems: 'center', justifyContent: 'center', borderRadius: 28, backgroundColor: '#888' },
-  activeDestination: { backgroundColor: '#3b3b3b' },
-  destinationLabel: { color: '#777', fontSize: 8, letterSpacing: 0.2 },
-  grip: { height: 47, flexDirection: 'row', justifyContent: 'flex-end', gap: 11, paddingRight: 40, paddingTop: 5 },
-  gripLine: { width: 7, height: 48, borderRadius: 4, backgroundColor: '#bdbdbd', transform: [{ rotate: '26deg' }] },
 });

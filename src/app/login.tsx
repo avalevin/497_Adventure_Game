@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,13 +12,8 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-
-type DemoAccount = { email: string; password: string; username: string };
-
-// In-memory demo database. Accounts created here last only until the app reloads.
-const demoAccounts: DemoAccount[] = [
-  { email: 'adventurer@example.com', password: 'quest123', username: 'Adventurer' },
-];
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { auth } from '../../firebase';
 
 const INK = '#343434';
 const PAPER = '#f3f3f3';
@@ -31,10 +25,15 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const submit = () => {
+  useEffect(() => onAuthStateChanged(auth, (user) => {
+    if (user) router.replace('/');
+  }), [router]);
+
+  const submit = async () => {
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !password.trim()) {
+    if (!normalizedEmail || !password) {
       setMessage('Enter your email and password to continue.');
       return;
     }
@@ -48,27 +47,23 @@ export default function LoginScreen() {
         setMessage('Your password needs at least 6 characters.');
         return;
       }
-      if (demoAccounts.some((account) => account.email === normalizedEmail)) {
-        setMessage('That email already has an account. Try logging in.');
-        return;
+    }
+
+    setMessage('');
+    setIsSubmitting(true);
+    try {
+      if (isSignUp) {
+        const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
+        await updateProfile(credential.user, { displayName: username.trim() });
+      } else {
+        await signInWithEmailAndPassword(auth, normalizedEmail, password);
       }
-
-      demoAccounts.push({ email: normalizedEmail, password, username: username.trim() });
-      Alert.alert('Account created!', `Welcome to the adventure, ${username.trim()}!`, [
-        { text: 'Let’s go', onPress: () => router.replace('/') },
-      ]);
-      return;
+      router.replace('/');
+    } catch (error) {
+      setMessage(getAuthErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const account = demoAccounts.find(
-      (candidate) => candidate.email === normalizedEmail && candidate.password === password,
-    );
-    if (!account) {
-      setMessage('We couldn’t find a match. Check your details or create an account.');
-      return;
-    }
-
-    router.replace('/');
   };
 
   return (
@@ -134,15 +129,16 @@ export default function LoginScreen() {
 
                 {!!message && <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text>}
 
-                <Pressable accessibilityRole="button" style={styles.submitButton} onPress={submit}>
-                  <Text style={styles.submitText}>{isSignUp ? 'CREATE ACCOUNT' : 'LOG IN'}</Text>
-                  <Ionicons name="arrow-forward" size={19} color="#fff" />
+                <Pressable accessibilityRole="button" disabled={isSubmitting} style={[styles.submitButton, isSubmitting && styles.disabledButton]} onPress={submit}>
+                  <Text style={styles.submitText}>{isSubmitting ? 'PLEASE WAIT…' : isSignUp ? 'CREATE ACCOUNT' : 'LOG IN'}</Text>
+                  {!isSubmitting && <Ionicons name="arrow-forward" size={19} color="#fff" />}
                 </Pressable>
 
                 <View style={styles.switchRow}>
                   <Text style={styles.switchPrompt}>{isSignUp ? 'Already have an account?' : 'New to the adventure?'}</Text>
                   <Pressable
                     accessibilityRole="button"
+                    disabled={isSubmitting}
                     onPress={() => { setIsSignUp(!isSignUp); setMessage(''); }}
                   >
                     <Text style={styles.switchAction}>{isSignUp ? 'Log in' : 'Sign up'}</Text>
@@ -150,14 +146,7 @@ export default function LoginScreen() {
                 </View>
               </View>
 
-              {!isSignUp && (
-                <View style={styles.demoCard}>
-                  <Text style={styles.demoTitle}>DEMO PLAYER</Text>
-                  <Text style={styles.demoText}>adventurer@example.com</Text>
-                  <Text style={styles.demoText}>Password: quest123</Text>
-                </View>
-              )}
-              <Text style={styles.note}>Demo accounts are stored on this device for this session only.</Text>
+              <Text style={styles.note}>Your account is managed by Firebase Authentication.</Text>
             </View>
             <View style={styles.grip}>
               <View style={styles.gripLine} /><View style={styles.gripLine} /><View style={styles.gripLine} />
@@ -167,6 +156,31 @@ export default function LoginScreen() {
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+function getAuthErrorMessage(error: unknown) {
+  const code = typeof error === 'object' && error !== null && 'code' in error
+    ? error.code
+    : undefined;
+
+  switch (code) {
+    case 'auth/email-already-in-use':
+      return 'That email already has an account. Try logging in.';
+    case 'auth/invalid-email':
+      return 'Enter a valid email address.';
+    case 'auth/weak-password':
+      return 'Choose a password with at least 6 characters.';
+    case 'auth/invalid-credential':
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+      return 'Email or password is incorrect. Check your details and try again.';
+    case 'auth/operation-not-allowed':
+      return 'Email and password sign-in is not enabled for this Firebase project yet.';
+    case 'auth/network-request-failed':
+      return 'Could not connect. Check your internet connection and try again.';
+    default:
+      return 'We couldn’t complete that request. Please try again.';
+  }
 }
 
 type FieldProps = {
@@ -237,12 +251,7 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginTop: 17 },
   switchPrompt: { color: '#777', fontSize: 12 },
   switchAction: { color: INK, fontSize: 12, fontWeight: '900', textDecorationLine: 'underline' },
-  demoCard: {
-    width: '100%', maxWidth: 420, marginTop: 23, padding: 13, borderWidth: 1,
-    borderColor: '#d3d3d3', borderRadius: 10, backgroundColor: '#eaeaea',
-  },
-  demoTitle: { marginBottom: 5, color: '#777', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
-  demoText: { color: '#555', fontSize: 12, lineHeight: 18, fontFamily: 'monospace' },
+  disabledButton: { opacity: 0.7 },
   note: { maxWidth: 300, marginTop: 16, color: '#888', fontSize: 10, lineHeight: 15, textAlign: 'center' },
   grip: { height: 25, flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingRight: 27 },
   gripLine: { width: 5, height: 25, borderRadius: 3, backgroundColor: '#bdbdbd', transform: [{ rotate: '26deg' }] },
