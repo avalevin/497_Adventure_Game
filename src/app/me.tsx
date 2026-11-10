@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import GameFrame from '../components/frame';
+import { useUserData } from '../hooks/useUserData';
+import { updateUserAvatar } from '../lib/userData';
 
 const INK = '#343434';
 const outfits = ['Dress', 'Pants'] as const;
 const skinTones = ['#f3c9a5', '#bd805d', '#80513d'] as const;
-// Temporary profile data until user collection data is stored in Firestore.
-const STUB_PET_COUNT = 2;
 const avatarImages = [
   require('../assets/avatar1s.png'),
   require('../assets/avatar2s.png'),
@@ -16,24 +15,41 @@ const avatarImages = [
   require('../assets/avatar5s.png'),
   require('../assets/avatar6s.png'),
 ];
+const avatarIds = ['avatar1s.png', 'avatar2s.png', 'avatar3s.png', 'avatar4s.png', 'avatar5s.png', 'avatar6s.png'];
 
 export default function MeScreen() {
-  const [skinIndex, setSkinIndex] = useState(0);
-  const [outfitIndex, setOutfitIndex] = useState(0);
+  const { user, profile, pets, error: dataError } = useUserData();
+  const [avatarOverride, setAvatarOverride] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const avatarIndex = outfitIndex * skinTones.length + skinIndex;
-  const explorerCapUnlocked = STUB_PET_COUNT >= 4;
+  const [saveError, setSaveError] = useState('');
+  const avatarId = avatarOverride || (profile?.avatar && avatarIds.includes(profile.avatar) ? profile.avatar : 'avatar3s.png');
+  const avatarIndex = Math.max(0, avatarIds.indexOf(avatarId));
+  const skinIndex = avatarIndex % skinTones.length;
+  const outfitIndex = Math.floor(avatarIndex / skinTones.length);
+  const explorerCapUnlocked = pets.length >= 4;
 
-  const updateAvatar = (update: () => void) => {
-    update();
+  const updateAvatar = async (index: number) => {
+    const nextAvatarId = avatarIds[index];
+    setAvatarOverride(nextAvatarId);
     setSaved(false);
+    setSaveError('');
+    if (!user) {
+      setSaveError('Log in to save your avatar.');
+      return;
+    }
+    try {
+      await updateUserAvatar(user.uid, nextAvatarId);
+      setSaved(true);
+    } catch {
+      setSaveError('Could not save your avatar. Please try again.');
+    }
   };
 
   return (
     <GameFrame activeTab="ME">
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.gameContent} showsVerticalScrollIndicator={false}>
-        {/* placeholder for username */}
-        <Text style={[styles.title, styles.customizePanel]}>MAKE IT YOU</Text>
+        <Text style={styles.playerName}>{profile?.username || 'YOUR ADVENTURER'}</Text>
+        <Text style={styles.title}>MAKE IT YOU</Text>
 
         <View style={styles.avatarStage}>
           <Image source={avatarImages[avatarIndex]} style={styles.avatarImage} resizeMode="contain" accessibilityLabel={`${outfits[outfitIndex]} avatar, skin tone ${skinIndex + 1}${explorerCapUnlocked ? ', wearing explorer cap' : ''}`} />
@@ -45,7 +61,7 @@ export default function MeScreen() {
             <View style={styles.optionCopy}><Text style={styles.optionTitle}>Skin tone</Text></View>
             <View style={styles.swatches}>
               {skinTones.map((color, index) => (
-                <Pressable key={color} accessibilityRole="button" accessibilityLabel={`Skin tone ${index + 1}`} accessibilityState={{ selected: skinIndex === index }} onPress={() => updateAvatar(() => setSkinIndex(index))} style={[styles.swatch, { backgroundColor: color }, skinIndex === index && styles.selectedSwatch]} />
+                <Pressable key={color} accessibilityRole="button" accessibilityLabel={`Skin tone ${index + 1}`} accessibilityState={{ selected: skinIndex === index }} onPress={() => updateAvatar(outfitIndex * skinTones.length + index)} style={[styles.swatch, { backgroundColor: color }, skinIndex === index && styles.selectedSwatch]} />
               ))}
             </View>
           </View>
@@ -54,7 +70,7 @@ export default function MeScreen() {
             <View style={styles.optionCopy}><Text style={styles.optionTitle}>Outfit</Text></View>
             <View style={styles.swatches}>
               {outfits.map((outfit, index) => (
-                <Pressable key={outfit} accessibilityRole="button" accessibilityLabel={outfit} accessibilityState={{ selected: outfitIndex === index }} onPress={() => updateAvatar(() => setOutfitIndex(index))} style={[styles.outfitChoice, outfitIndex === index && styles.selectedOutfit]}>
+                <Pressable key={outfit} accessibilityRole="button" accessibilityLabel={outfit} accessibilityState={{ selected: outfitIndex === index }} onPress={() => updateAvatar(index * skinTones.length + skinIndex)} style={[styles.outfitChoice, outfitIndex === index && styles.selectedOutfit]}>
                   <Text style={[styles.outfitLabel, outfitIndex === index && styles.selectedOutfitLabel]}>{outfit}</Text>
                 </Pressable>
               ))}
@@ -62,15 +78,13 @@ export default function MeScreen() {
           </View>
           <View style={styles.divider} />
           <View style={styles.optionRow}>
-            <View style={styles.optionCopy}><Text style={styles.optionTitle}>Explorer cap</Text><Text style={styles.optionHint}>{explorerCapUnlocked ? 'Unlocked with 4 pets' : `Earn 4 pets to unlock · ${STUB_PET_COUNT}/4`}</Text></View>
+            <View style={styles.optionCopy}><Text style={styles.optionTitle}>Explorer cap</Text><Text style={styles.optionHint}>{explorerCapUnlocked ? 'Unlocked with 4 pets' : `Earn 4 pets to unlock · ${pets.length}/4`}</Text></View>
             <View style={[styles.capStatus, explorerCapUnlocked && styles.capUnlocked]}><Text style={styles.capStatusText}>{explorerCapUnlocked ? 'UNLOCKED' : 'LOCKED'}</Text></View>
           </View>
         </View>
 
-        <Pressable accessibilityRole="button" onPress={() => setSaved(true)} style={[styles.saveButton, saved && styles.savedButton]}>
-          <Ionicons name={saved ? 'checkmark' : 'save-outline'} size={18} color="#fff" />
-          <Text style={styles.saveLabel}>{saved ? 'AVATAR SAVED' : 'SAVE AVATAR'}</Text>
-        </Pressable>
+        {!!(saveError || dataError) && <Text accessibilityLiveRegion="polite" style={styles.error}>{saveError || dataError}</Text>}
+        <Text style={styles.helperText}>{saved ? 'Avatar saved to your account.' : 'Avatar changes save automatically.'}</Text>
       </ScrollView>
     </GameFrame>
   );
@@ -86,6 +100,7 @@ const styles = StyleSheet.create({
   avatarHat: { position: 'absolute', top: 23, width: 83, height: 20, borderWidth: 2, borderColor: INK, borderRadius: 7, backgroundColor: '#d3a348' },
   playerTag: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8 },
   playerName: { color: INK, fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
+  error: { marginTop: 8, color: '#9b3e36', fontSize: 9, textAlign: 'center' },
   level: { marginLeft: 3, color: '#777', fontSize: 9, fontWeight: '800' },
   customizePanel: { width: '100%', marginTop: 12, paddingHorizontal: 5, paddingVertical: 8, borderRadius: 10, backgroundColor: '#fff' },
   sectionTitle: { marginBottom: 5, color: '#777', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
@@ -104,8 +119,5 @@ const styles = StyleSheet.create({
   capStatus: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 8, backgroundColor: '#d8d8d8' },
   capUnlocked: { backgroundColor: '#b9d6cd' },
   capStatusText: { color: INK, fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
-  saveButton: { width: '100%', minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10, borderRadius: 9, backgroundColor: INK },
-  savedButton: { backgroundColor: '#478978' },
-  saveLabel: { color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
   helperText: { marginTop: 7, color: '#888', fontSize: 8, textAlign: 'center' },
 });

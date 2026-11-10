@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth } from '../../firebase';
+import { ensureUserProfile } from '../lib/userData';
 
 const INK = '#343434';
 const PAPER = '#f3f3f3';
@@ -56,8 +57,10 @@ export default function LoginScreen() {
       if (isSignUp) {
         const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
         await updateProfile(credential.user, { displayName: username.trim() });
+        await ensureUserProfile(credential.user, username);
       } else {
-        await signInWithEmailAndPassword(auth, normalizedEmail, password);
+        const credential = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+        await ensureUserProfile(credential.user);
       }
       router.replace('/');
     } catch (error) {

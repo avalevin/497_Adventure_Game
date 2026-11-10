@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import GameFrame from '../components/frame';
+import { useUserData } from '../hooks/useUserData';
+import { completeQuestForUser, PET_CATALOG, type DiscoveryType, type Pet } from '../lib/userData';
 
 const INK = '#343434';
-type ReportMethod = 'draw' | 'record' | 'write';
-
 const quests = [
   { id: 'leaves', title: 'Leaf Detective', prompt: 'Find three leaves that look different.', icon: 'leaf' as const, color: '#719875', tag: 'LOOK CLOSELY' },
   { id: 'sounds', title: 'Sound Scout', prompt: 'Listen for a bird, breeze, or other outdoor sound.', icon: 'ear' as const, color: '#6486a6', tag: 'USE YOUR EARS' },
@@ -13,26 +14,53 @@ const quests = [
   // { id: 'colors', title: 'Color Collector', prompt: 'Spot two different colors in nature.', icon: 'color-palette' as const, color: '#c17d5c', tag: 'FIND A PAIR' },
 ];
 
-const reportMethods: { id: ReportMethod; title: string; detail: string; icon: 'brush' | 'mic' | 'pencil' }[] = [
-  { id: 'draw', title: 'Draw it', detail: 'Make a picture', icon: 'brush' },
-  { id: 'record', title: 'Record it', detail: 'Tell what you found', icon: 'mic' },
-  { id: 'write', title: 'Write it', detail: 'Describe it in words', icon: 'pencil' },
+const reportMethods: { id: DiscoveryType; title: string; detail: string; icon: 'brush' | 'mic' | 'image' }[] = [
+  { id: 'picture', title: 'Picture', detail: 'Take a photo', icon: 'image' },
+  { id: 'drawing', title: 'Drawing', detail: 'Make a picture', icon: 'brush' },
+  { id: 'recording', title: 'Recording', detail: 'Tell what you found', icon: 'mic' },
 ];
 
 export default function QuestsScreen() {
+  const router = useRouter();
+  const { user, loading: userLoading, error: userError } = useUserData();
   const [selectedQuest, setSelectedQuest] = useState(quests[0].id);
-  const [selectedMethod, setSelectedMethod] = useState<ReportMethod | null>(null);
-  const [started, setStarted] = useState(false);
+  const [selectedMethod, setSelectedMethod] = useState<DiscoveryType | null>(null);
+  const [awardedPet, setAwardedPet] = useState<Pet | null>(null);
+  const [completed, setCompleted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [completionError, setCompletionError] = useState('');
   const currentQuest = quests.find((quest) => quest.id === selectedQuest) ?? quests[0];
 
   const chooseQuest = (id: string) => {
     setSelectedQuest(id);
-    setStarted(false);
+    setCompleted(false);
+    setAwardedPet(null);
   };
 
-  const chooseMethod = (method: ReportMethod) => {
+  const chooseMethod = (method: DiscoveryType) => {
     setSelectedMethod(method);
-    setStarted(false);
+    setCompleted(false);
+    setAwardedPet(null);
+  };
+
+  const completeQuest = async () => {
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    if (!selectedMethod) return;
+
+    setSaving(true);
+    setCompletionError('');
+    try {
+      const pet = await completeQuestForUser(user.uid, currentQuest.title, selectedMethod);
+      setAwardedPet(pet);
+      setCompleted(true);
+    } catch {
+      setCompletionError('Could not save this quest. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -72,15 +100,19 @@ export default function QuestsScreen() {
           })}
         </View>
 
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !selectedMethod }} disabled={!selectedMethod} onPress={() => setStarted(true)} style={[styles.beginButton, !selectedMethod && styles.disabledButton]}>
-          <Text style={styles.beginLabel}>{started ? 'QUEST READY!' : 'LET’S GO!'}</Text>
-          <Ionicons name={started ? 'checkmark' : 'arrow-forward'} size={19} color="#fff" />
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !selectedMethod || saving || userLoading || completed }} disabled={!selectedMethod || saving || userLoading || completed} onPress={completeQuest} style={[styles.beginButton, (!selectedMethod || saving || userLoading || completed) && styles.disabledButton]}>
+          <Text style={styles.beginLabel}>{saving ? 'SAVING…' : completed ? 'QUEST COMPLETED!' : 'COMPLETE QUEST'}</Text>
+          <Ionicons name={completed ? 'checkmark' : 'arrow-forward'} size={19} color="#fff" />
         </Pressable>
-        {started && (
-          <Text accessibilityLiveRegion="polite" style={styles.confirmation}>
-            {currentQuest.title} · {reportMethods.find((method) => method.id === selectedMethod)?.title}. Reporting tools are coming soon.
-          </Text>
+        {!!(completionError || userError) && <Text accessibilityLiveRegion="polite" style={styles.error}>{completionError || userError}</Text>}
+        {completed && awardedPet && (
+          <View accessibilityLiveRegion="polite" style={styles.newPetCard}>
+            <Image source={PET_CATALOG.find((pet) => pet.petType === awardedPet.petType)?.image} style={styles.newPetImage} resizeMode="contain" accessibilityLabel={awardedPet.petName} />
+            <View style={styles.newPetCopy}><Text style={styles.newPetEyebrow}>NEW COMPANION</Text><Text style={styles.newPetName}>{awardedPet.petName} joined you!</Text></View>
+          </View>
         )}
+        {completed && !awardedPet && <Text accessibilityLiveRegion="polite" style={styles.confirmation}>Quest saved! You found all five companions.</Text>}
+        {!user && <Text style={styles.confirmation}>Log in to save quests and earn companions.</Text>}
       </ScrollView>
     </GameFrame>
   );
@@ -111,6 +143,12 @@ const styles = StyleSheet.create({
   disabledButton: { backgroundColor: '#a8a8a8' },
   beginLabel: { color: '#fff', fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
   confirmation: { marginTop: 7, color: '#5e7b60', fontSize: 9, lineHeight: 13, textAlign: 'center' },
+  error: { marginTop: 7, color: '#9b3e36', fontSize: 9, textAlign: 'center' },
+  newPetCard: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, padding: 8, borderWidth: 1, borderColor: '#478978', borderRadius: 10, backgroundColor: '#f7fbf8' },
+  newPetImage: { width: 54, height: 54 },
+  newPetCopy: { flex: 1 },
+  newPetEyebrow: { color: '#478978', fontSize: 8, fontWeight: '900', letterSpacing: 0.7 },
+  newPetName: { marginTop: 3, color: INK, fontSize: 12, fontWeight: '900' },
   textBackground: {
     backgroundColor: '#fff',
     paddingHorizontal: 6,
