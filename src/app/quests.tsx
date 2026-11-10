@@ -38,9 +38,8 @@ export default function QuestsScreen() {
   return (
     <GameFrame activeTab="QUESTS">
       <ScrollView style={styles.contentScroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>A COZY OUTDOOR ADVENTURE</Text>
-        <Text style={styles.gameTitle}>PICK A QUEST</Text>
-        <Text style={styles.intro}>Choose something to notice outside. Stay with your grown-up, and look without picking or touching.</Text>
+        <Text style={[styles.gameTitle, styles.textBackground]}>PICK A QUEST</Text>
+        <Text style={[styles.intro, styles.textBackground]}>Choose an AdventureQuest to complete outside. </Text>
 
         <View style={styles.questList}>
           {quests.map((quest) => {
@@ -59,7 +58,7 @@ export default function QuestsScreen() {
           })}
         </View>
 
-        <Text style={styles.reportHeading}>HOW WILL YOU SHARE IT?</Text>
+        <Text style={[styles.reportHeading, styles.textBackground]}>HOW WILL YOU SHARE IT?</Text>
         <View style={styles.methodRow}>
           {reportMethods.map((method) => {
             const active = selectedMethod === method.id;
@@ -88,28 +87,35 @@ export default function QuestsScreen() {
 }
 
 const styles = StyleSheet.create({
-  contentScroll: { width: '100%' },
+  contentScroll: { width: '100%', maxWidth: '100%', flexShrink: 1 },
   content: { flexGrow: 1, alignItems: 'center', paddingBottom: 12 },
   eyebrow: { color: '#686868', fontSize: 10, letterSpacing: 0.4, textAlign: 'center' },
   gameTitle: { marginTop: 10, marginBottom: 8, color: '#2d2d2d', fontSize: 25, fontWeight: '900', lineHeight: 30, letterSpacing: 1, textAlign: 'center', fontFamily: 'monospace' },
   intro: { width: '100%', marginBottom: 11, color: '#686868', fontSize: 11, lineHeight: 16, textAlign: 'center' },
-  questList: { width: '100%', gap: 7 },
-  questCard: { minHeight: 69, flexDirection: 'row', alignItems: 'center', gap: 9, padding: 8, borderWidth: 1, borderColor: '#dedede', borderRadius: 10, backgroundColor: '#fff' },
+  questList: { width: '100%', maxWidth: '100%', gap: 7 },
+  questCard: { width: '100%', minWidth: 0, minHeight: 69, flexDirection: 'row', alignItems: 'center', gap: 9, padding: 8, borderWidth: 1, borderColor: '#dedede', borderRadius: 10, backgroundColor: '#fff' },
   selectedQuestCard: { borderColor: '#478978', backgroundColor: '#f7fbf8' },
   questIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
-  questCopy: { flex: 1 },
+  questCopy: { flex: 1, minWidth: 0 },
   questTag: { color: '#888', fontSize: 7, fontWeight: '800', letterSpacing: 0.7 },
   questTitle: { marginTop: 2, color: INK, fontSize: 12, fontWeight: '900' },
   questPrompt: { marginTop: 2, color: '#777', fontSize: 9, lineHeight: 12 },
   reportHeading: { alignSelf: 'flex-start', marginTop: 13, marginBottom: 7, color: INK, fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
-  methodRow: { width: '100%', flexDirection: 'row', gap: 7 },
-  methodCard: { flex: 1, minHeight: 74, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1, borderColor: '#d8d8d8', borderRadius: 9, backgroundColor: '#e9e9e9' },
+  methodRow: { width: '100%', maxWidth: '100%', flexDirection: 'row', gap: 7 },
+  methodCard: { flex: 1, minWidth: 0, minHeight: 74, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1, borderColor: '#d8d8d8', borderRadius: 9, backgroundColor: '#e9e9e9' },
   selectedMethodCard: { borderColor: INK, backgroundColor: INK },
   methodTitle: { marginTop: 4, color: INK, fontSize: 10, fontWeight: '900' },
   methodDetail: { marginTop: 2, color: '#777', fontSize: 7, textAlign: 'center' },
   selectedMethodText: { color: '#fff' },
-  beginButton: { width: '100%', minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10, borderRadius: 9, backgroundColor: '#478978' },
+  beginButton: { width: '100%', maxWidth: '100%', minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10, borderRadius: 9, backgroundColor: '#478978' },
   disabledButton: { backgroundColor: '#a8a8a8' },
   beginLabel: { color: '#fff', fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
   confirmation: { marginTop: 7, color: '#5e7b60', fontSize: 9, lineHeight: 13, textAlign: 'center' },
+  textBackground: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 5,
+    overflow: 'hidden',
+  },
 });
