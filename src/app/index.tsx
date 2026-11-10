@@ -24,24 +24,20 @@ export default function Index() {
   const router = useRouter();
 
   return (
-    <GameFrame activeTab="PETS" footer={(
-      <>
-        <Text style={styles.sectionTitle}>Adventure Quest</Text>
-        <Pressable accessibilityRole="button" style={styles.questButton} onPress={() => router.navigate('/quests')}>
-          <Ionicons name="add" size={48} color="#fff" />
-          <Text style={styles.questLabel}>BEGIN NEW{'\n'}QUEST</Text>
-        </Pressable>
-      </>
-    )}>
-      <Text style={styles.eyebrow}>A COZY OUTDOOR ADVENTURE</Text>
-      <Text style={styles.gameTitle}>GAME{'\n'}TITLE</Text>
+    <GameFrame activeTab="HOME"
+    //   footer={(
+    //   <>
+    //     <Pressable accessibilityRole="button" style={styles.questButton} onPress={() => router.navigate('/quests')}>
+    //       <Ionicons name="add" size={48} color="#fff" />
+    //       <Text style={styles.questLabel}>BEGIN NEW QUEST</Text>
+    //     </Pressable>
+    //   </>
+    // )}
+    >
+      {/* <Text style={styles.gameTitle}>Adventure Quest</Text> */}
 
-      <View style={styles.artBox}>
-        <View style={styles.diagonalOne} />
-        <View style={styles.diagonalTwo} />
-        <Text style={styles.welcome}>WELCOME</Text>
-      </View>
 
+      // to add: if user is logged in, show "pets", else show "press begin to start" prompt
       <Pressable accessibilityRole="button" style={styles.startPrompt} onPress={() => router.navigate('/login')}>
         <Text style={styles.playIcon}>▶️</Text>
         <Text style={styles.startPromptText}>PRESS BEGIN TO START</Text>
@@ -52,12 +48,8 @@ export default function Index() {
 
 const styles = StyleSheet.create({
   eyebrow: { color: '#686868', fontSize: 10, letterSpacing: 0.4, textAlign: 'center' },
-  gameTitle: { marginTop: 14, marginBottom: 13, color: '#2d2d2d', fontSize: 34, fontWeight: '900', lineHeight: 39, letterSpacing: 1, textAlign: 'center', fontFamily: 'monospace' },
-  artBox: { width: '100%', height: '38%', minHeight: 118, maxHeight: 190, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden', borderWidth: 2, borderColor: INK, backgroundColor: '#e6e6e6', paddingBottom: 8 },
-  diagonalOne: { position: 'absolute', width: '135%', height: 1, backgroundColor: '#999', transform: [{ rotate: '31deg' }] },
-  diagonalTwo: { position: 'absolute', width: '135%', height: 1, backgroundColor: '#999', transform: [{ rotate: '-31deg' }] },
-  welcome: { color: '#666', fontSize: 9 },
-  startPrompt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 10 },
+  // gameTitle: { marginTop: 120, color: '#2d2d2d', fontSize: 34, fontWeight: '900', lineHeight: 39, letterSpacing: 1, textAlign: 'center', fontFamily: 'monospace'},
+  startPrompt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 10, gap: 5, marginTop: 380 },
   playIcon: { fontSize: 16 },
   startPromptText: { color: INK, fontSize: 15, fontWeight: '900', letterSpacing: 0.3, fontFamily: 'monospace' },
   sectionTitle: { marginHorizontal: 18, marginTop: 0, marginBottom: 12, color: '#666', fontSize: 14, fontWeight: '800', letterSpacing: 0.4, fontFamily: 'monospace' },

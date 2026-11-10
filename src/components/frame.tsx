@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,6 +8,7 @@ const INK = '#343434';
 const PAPER = '#f3f3f3';
 
 const destinations = [
+  { label: 'HOME', route: '/', icon: 'home' as const },
   { label: 'QUESTS', route: '/quests', icon: 'add' as const },
   { label: 'PETS', route: '/pets', icon: 'paw' as const },
   { label: 'ME', route: '/me', icon: 'person' as const },
@@ -15,7 +16,7 @@ const destinations = [
 
 type GameFrameProps = {
   children: ReactNode;
-  activeTab?: 'QUESTS' | 'PETS' | 'ME';
+  activeTab?: 'QUESTS' | 'PETS' | 'ME' | 'HOME';
   footer?: ReactNode;
 };
 
@@ -37,7 +38,14 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
               <View style={styles.powerDot} />
               <Text style={styles.microText}>POWER</Text>
             </View>
-            <View style={styles.gameScreen}>{children}</View>
+            <ImageBackground
+              source={require('../assets/swamp.png')}
+              style={styles.gameScreen}
+              resizeMode="cover"
+            >
+  {/* Your existing screen components go here */}
+              <View style={styles.gameScreen}>{children}</View>
+            </ImageBackground>
           </View>
 
           {footer}
@@ -83,9 +91,9 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#f6f6f6' },
   scrollContent: { flexGrow: 1, paddingHorizontal: 7, paddingVertical: 5 },
+  
   device: {
-    flex: 1, minHeight: 500, overflow: 'hidden', borderWidth: 2,
-    borderColor: '#929292', borderRadius: 25, backgroundColor: '#ACD7EC',
+   overflow: 'hidden', backgroundColor: '#ACD7EC',
   },
   systemBar: { height: 34, justifyContent: 'center', paddingHorizontal: 17, borderBottomWidth: 1, borderBottomColor: '#c6c6c6' },
   consoleFrame: {
@@ -95,13 +103,19 @@ const styles = StyleSheet.create({
   powerLabel: { position: 'absolute', top: 4, left: 11, flexDirection: 'row', alignItems: 'center', gap: 4 },
   powerDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#c9c9c9' },
   microText: { color: '#ccc', fontSize: 7, letterSpacing: 0.5 },
-  gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 20, paddingTop: '12%', backgroundColor: PAPER },
+  gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 20, paddingTop: '12%', backgroundImage: `./assets/swamp.png')`},
   bottomBar: { minHeight: 116, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 21, paddingTop: 10, paddingBottom: 12 },
   largePlus: { width: 108, height: 108, alignItems: 'center', justifyContent: 'center' },
   plusHorizontal: { position: 'absolute', width: 108, height: 36, borderRadius: 5, backgroundColor: INK },
   plusVertical: { position: 'absolute', width: 36, height: 108, borderRadius: 5, backgroundColor: INK },
-  destinations: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
-  destination: { minWidth: 54, alignItems: 'center', gap: 5 },
+  destinations: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    alignContent: 'flex-start',
+    gap: 10,
+  },  destination: { width: 54, alignItems: 'center', gap: 5 },
   destinationIcon: { width: 55, height: 55, alignItems: 'center', justifyContent: 'center', borderRadius: 28, backgroundColor: '#888' },
   activeDestination: { backgroundColor: '#3b3b3b' },
   destinationLabel: { color: '#777', fontSize: 8, letterSpacing: 0.2 },
