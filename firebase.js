@@ -25,39 +25,6 @@ const app = getApps().length === 0
   : getApp();
 
 
-// Example firebase 
-// {
-//   username: "Explorer123",
-//   email: "player@email.com",
-
-//   avatar: {
-//     character: "fox",
-//     outfit: "blue",
-//     accessory: "backpack"
-//   },
-
-//   createdAt: Timestamp,
-//   lastUpdated: Timestamp
-// }
-// completed quests
-// completedQuests/
-//   find_a_leaf/
-//     completedAt: Timestamp
-//     discoveryType: "picture"
-
-//   find_a_bird/
-//     completedAt: Timestamp
-//     discoveryType: "drawing"
-// pets
-// pets/
-  // pet1/
-  //   name: "Fluffy"
-  //   species: "rabbit"
-
-  // pet2/
-  //   name: "Sparky"
-  //   species: "dragon"
-
 // Initialize Firebase services
 export const db = getFirestore(app);
 export const auth = Platform.OS === "web"

@@ -87,10 +87,10 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
             </View>
             <ImageBackground
               source={require('../assets/swamp.png')}
-              style={styles.gameScreen}
+              style={styles.gameBackground}
               resizeMode="cover"
             >
-  {/* Your existing screen components go here */}
+              {/* Screen content */}
               <View style={styles.gameScreen}>{children}</View>
             </ImageBackground>
           </View>
@@ -102,16 +102,16 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
               <View style={styles.plusHorizontal} />
               <View style={styles.plusVertical} />
               <Pressable accessibilityRole="button" accessibilityLabel="Move game selection up" onPress={() => moveSelection('up')} style={[styles.directionButton, styles.moveUp]}>
-                <Ionicons name="chevron-up" size={16} color="#fff" />
+                <Ionicons name="chevron-up" size={18} color="#fff" />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Move game selection down" onPress={() => moveSelection('down')} style={[styles.directionButton, styles.moveDown]}>
-                <Ionicons name="chevron-down" size={16} color="#fff" />
+                <Ionicons name="chevron-down" size={18} color="#fff" />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Move game selection left" onPress={() => moveSelection('left')} style={[styles.directionButton, styles.moveLeft]}>
-                <Ionicons name="chevron-back" size={16} color="#fff" />
+                <Ionicons name="chevron-back" size={18} color="#fff" />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Move game selection right" onPress={() => moveSelection('right')} style={[styles.directionButton, styles.moveRight]}>
-                <Ionicons name="chevron-forward" size={16} color="#fff" />
+                <Ionicons name="chevron-forward" size={18} color="#fff" />
               </Pressable>
             </View>
 
@@ -166,16 +166,17 @@ const styles = StyleSheet.create({
   powerLabel: { position: 'absolute', top: 4, left: 11, flexDirection: 'row', alignItems: 'center', gap: 4 },
   powerDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#c9c9c9' },
   microText: { color: '#ccc', fontSize: 7, letterSpacing: 0.5 },
-  gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 10, paddingTop: '5%', backgroundImage: `./assets/swamp.png')`},
+  gameBackground: { flex: 1 },
+  gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 10, paddingTop: '5%' },
   bottomBar: { minHeight: 126, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7, paddingHorizontal: 10, paddingVertical: 8 },
-  directionalPad: { width: 76, height: 76, alignItems: 'center', justifyContent: 'center' },
-  plusHorizontal: { position: 'absolute', width: 76, height: 25, borderRadius: 5, backgroundColor: INK },
-  plusVertical: { position: 'absolute', width: 25, height: 76, borderRadius: 5, backgroundColor: INK },
-  directionButton: { position: 'absolute', width: 25, height: 25, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  moveUp: { top: 0, left: 25 },
-  moveDown: { bottom: 0, left: 25 },
-  moveLeft: { left: 0, top: 25 },
-  moveRight: { right: 0, top: 25 },
+  directionalPad: { width: 88, height: 88, alignItems: 'center', justifyContent: 'center' },
+  plusHorizontal: { position: 'absolute', width: 88, height: 29, borderRadius: 6, backgroundColor: INK },
+  plusVertical: { position: 'absolute', width: 29, height: 88, borderRadius: 6, backgroundColor: INK },
+  directionButton: { position: 'absolute', width: 29, height: 29, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
+  moveUp: { top: 0, left: 29 },
+  moveDown: { bottom: 0, left: 29 },
+  moveLeft: { left: 0, top: 29 },
+  moveRight: { right: 0, top: 29 },
   selectButton: { width: 46, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: INK },
   selectLabel: { marginTop: 1, color: '#fff', fontSize: 6, fontWeight: '900', letterSpacing: 0.4 },
   destinations: { width: 120, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 },

@@ -49,8 +49,7 @@ export default function MeScreen() {
   return (
     <GameFrame activeTab="ME">
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.gameContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.playerName}>{profile?.username || 'YOUR ADVENTURER'}</Text>
-        <Text style={styles.title}>MAKE IT YOU</Text>
+        <Text style={[styles.title, styles.textBackground]}>{profile?.username || 'YOUR ADVENTURER'}</Text>
 
         <View style={styles.avatarStage}>
           <Image source={avatarImages[avatarIndex]} style={styles.avatarImage} resizeMode="contain" accessibilityLabel={`${outfits[outfitIndex]} avatar, skin tone ${skinIndex + 1}${explorerCapUnlocked ? ', wearing explorer cap' : ''}`} />
@@ -98,7 +97,7 @@ const styles = StyleSheet.create({
   title: { color: INK, fontSize: 23, fontWeight: '900', textAlign: 'center',letterSpacing: 0.6, fontFamily: 'monospace' },
   avatarStage: { width: '100%', height: 180, alignItems: 'center', justifyContent: 'flex-end', marginTop: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#d6d6d6', borderRadius: 12, backgroundColor: '#fff' },
   avatarImage: { width: 170, height: 170 },
-  avatarHat: { position: 'absolute', top: 23, width: 83, height: 20, borderWidth: 2, borderColor: INK, borderRadius: 7, backgroundColor: '#d3a348' },
+  avatarHat: { position: 'absolute', top: 23, width: 83, height: 20, borderWidth: 2, borderColor: INK, borderRadius: 7, backgroundColor: '#84DCC6' },
   playerTag: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8 },
   playerName: { color: INK, fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   error: { marginTop: 8, color: '#9b3e36', fontSize: 9, textAlign: 'center' },
@@ -121,4 +120,6 @@ const styles = StyleSheet.create({
   capUnlocked: { backgroundColor: '#b9d6cd' },
   capStatusText: { color: INK, fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
   helperText: { marginTop: 7, color: '#888', fontSize: 8, textAlign: 'center' },
+  textBackground: { backgroundColor: '#fff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, overflow: 'hidden' },
+
 });

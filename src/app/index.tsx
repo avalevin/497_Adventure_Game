@@ -13,6 +13,15 @@ const petImages: Record<PetType, number> = {
   dog: require('../assets/dog.png'),
 };
 
+// Fixed scene positions: ducks gather in the pond, and the other companions stay in the grass.
+const petPositions: Record<PetType, { top: number; left: `${number}%` }> = {
+  babyduck: { top: 155, left: '8%' },
+  femaleduck: { top: 100, left: '68%' },
+  maleduck: { top: 50, left: '38%' },
+  llama: { top: 100, left: '12%' },
+  dog: { top: 50, left: '50%' },
+};
+
 export default function Index() {
   const router = useRouter();
   const { user, pets, loading, error } = useUserData();
@@ -22,7 +31,7 @@ export default function Index() {
     <GameFrame activeTab="HOME">
       <ScrollView style={styles.screenScroll} contentContainerStyle={styles.screenContent} showsVerticalScrollIndicator={false}>
         {loading ? (
-          <Text style={styles.message}>Loading your adventure…</Text>
+          <Text style={styles.loadingMessage}>Loading your adventure…</Text>
         ) : !user ? (
           <GameControlPressable controlId="home:begin" accessibilityRole="button" accessibilityLabel="Begin and log in" style={styles.startPrompt} onPress={() => router.navigate('/login')}>
             <Text style={styles.playIcon}>▶️</Text>
@@ -32,14 +41,17 @@ export default function Index() {
           <View style={styles.petContent}>
             {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
             {!loading && !orderedPets.length && !error && <Text style={styles.message}>Complete a quest to meet your first companion!</Text>}
-            <View style={styles.petGrid}>
-              {orderedPets.map((pet) => (
-                <View key={pet.id} style={styles.petCard}>
-                  <Image source={petImages[pet.petType]} style={styles.petImage} resizeMode="contain" accessibilityLabel={pet.petName} />
-                  <Text style={styles.petName}>{pet.petName}</Text>
-                </View>
-              ))}
-            </View>
+            {orderedPets.map((pet) => {
+              return (
+                <Image
+                  key={pet.id}
+                  source={petImages[pet.petType]}
+                  style={[styles.petImage, petPositions[pet.petType]]}
+                  resizeMode="contain"
+                  accessibilityLabel={pet.petName}
+                />
+              );
+            })}
           </View>
         )}
       </ScrollView>
@@ -48,16 +60,14 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
-  screenScroll: { flex: 1, width: '100%' },
-  screenContent: { flexGrow: 1, alignItems: 'center' },
+  screenScroll: { flex: 1, alignSelf: 'stretch', marginHorizontal: -10 },
+  screenContent: { flexGrow: 1, width: '100%', alignItems: 'stretch' },
   startPrompt: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 10, gap: 5, marginTop: 150 },
   playIcon: { fontSize: 16 },
   startPromptText: { color: '#343434', fontSize: 15, fontWeight: '900', letterSpacing: 0.3, fontFamily: 'monospace' },
-  petContent: { width: '100%', padding: 8 },
-  message: { marginTop: 30, color: '#343434', fontSize: 12, fontWeight: '700', textAlign: 'center' },
-  error: { marginTop: 8, color: '#9b3e36', fontSize: 10, textAlign: 'center' },
-  petGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  petCard: { width: '30%', minWidth: 72, alignItems: 'center', padding: 5, borderRadius: 9, backgroundColor: '#ffffffdc' },
-  petImage: { width: 62, height: 62 },
-  petName: { color: '#343434', fontSize: 9, fontWeight: '800', textAlign: 'center' },
+  loadingMessage: { alignSelf: 'center', marginTop: 30, color: '#fff', fontSize: 12, fontWeight: '700', textShadowColor: '#17341e', textShadowRadius: 4 },
+  petContent: { width: '100%' },
+  message: { position: 'absolute', top: 28, alignSelf: 'center', color: '#fff', fontSize: 12, fontWeight: '700', textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
+  error: { position: 'absolute', top: 5, alignSelf: 'center', color: '#fff', fontSize: 10, textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
+  petImage: { width: 72, height: 72 },
 });
