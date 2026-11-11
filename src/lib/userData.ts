@@ -4,14 +4,12 @@ import { db } from '../../firebase';
 
 export type DiscoveryType = 'picture' | 'drawing' | 'recording';
 export type PetType = 'babyduck' | 'femaleduck' | 'maleduck' | 'llama' | 'dog';
-// pets you buy with coins instead of getting from quests
-export type ShopPetType = 'cat' | 'bunny' | 'fox';
-export type AnyPetType = PetType | ShopPetType;
+export const PET_ADOPTION_COST = 30;
 
 export type Pet = {
-  id: AnyPetType;
+  id: PetType;
   petName: string;
-  petType: AnyPetType;
+  petType: PetType;
 };
 
 export type UserProfile = {
@@ -19,24 +17,17 @@ export type UserProfile = {
   email: string;
   avatar: string;
   petCount: number;
-  coins?: number;
+  coins: number;
 };
 
 export const COINS_PER_QUEST = 20;
 
-// no art for these yet so they just show a colored paw
-export const SHOP_PETS: { petType: ShopPetType; petName: string; price: number; color: string }[] = [
-  { petType: 'cat', petName: 'Cat', price: 30, color: '#c9a27e' },
-  { petType: 'bunny', petName: 'Bunny', price: 40, color: '#b7a3c9' },
-  { petType: 'fox', petName: 'Fox', price: 60, color: '#d08a5b' },
-];
-
-export const PET_CATALOG: { petType: PetType; petName: string; image: number; questsRequired: number }[] = [
-  { petType: 'babyduck', petName: 'Baby Duck', image: require('../assets/babyduck.png'), questsRequired: 1 },
-  { petType: 'femaleduck', petName: 'Female Duck', image: require('../assets/femaleduck.png'), questsRequired: 2 },
-  { petType: 'maleduck', petName: 'Male Duck', image: require('../assets/maleduck.png'), questsRequired: 3 },
-  { petType: 'llama', petName: 'Llama', image: require('../assets/llama.png'), questsRequired: 4 },
-  { petType: 'dog', petName: 'Dog', image: require('../assets/dog.png'), questsRequired: 5 },
+export const PET_CATALOG: { petType: PetType; petName: string; image: number }[] = [
+  { petType: 'babyduck', petName: 'Baby Duck', image: require('../assets/babyduck.png') },
+  { petType: 'femaleduck', petName: 'Female Duck', image: require('../assets/femaleduck.png') },
+  { petType: 'maleduck', petName: 'Male Duck', image: require('../assets/maleduck.png') },
+  { petType: 'llama', petName: 'Llama', image: require('../assets/llama.png') },
+  { petType: 'dog', petName: 'Dog', image: require('../assets/dog.png') },
 ];
 
 export async function ensureUserProfile(user: User, username?: string) {
@@ -75,7 +66,7 @@ export async function completeQuestForUser(
   uid: string,
   questname: string,
   discoveryType: DiscoveryType,
-): Promise<Pet | null> {
+): Promise<{ coinsAwarded: number; coinBalance: number }> {
   const userRef = doc(db, 'users', uid);
   const questRef = doc(collection(db, 'users', uid, 'completed_quests'));
 
@@ -83,44 +74,39 @@ export async function completeQuestForUser(
     const userSnapshot = await transaction.get(userRef);
     if (!userSnapshot.exists()) throw new Error('Your player profile is not ready yet. Please try again.');
 
-    const petCount = Math.max(0, Number(userSnapshot.data().petCount) || 0);
     const coins = Math.max(0, Number(userSnapshot.data().coins) || 0);
-    const newPet = PET_CATALOG[petCount];
+    const coinBalance = coins + COINS_PER_QUEST;
 
     transaction.set(questRef, { questname, completedAt: serverTimestamp(), discoveryType });
-    if (newPet) {
-      transaction.set(doc(db, 'users', uid, 'pets', newPet.petType), {
-        petName: newPet.petName,
-        petType: newPet.petType,
-      });
-    }
     transaction.update(userRef, {
-      petCount: newPet ? petCount + 1 : petCount,
-      coins: coins + COINS_PER_QUEST,
+      coins: coinBalance,
       lastUpdated: serverTimestamp(),
     });
 
-    return newPet ? { id: newPet.petType, petName: newPet.petName, petType: newPet.petType } : null;
+    return { coinsAwarded: COINS_PER_QUEST, coinBalance };
   });
 }
 
-// doesn't touch petCount so quest pets still unlock in order
-export async function adoptPetWithCoins(uid: string, petType: ShopPetType) {
-  const shopPet = SHOP_PETS.find((pet) => pet.petType === petType);
-  if (!shopPet) throw new Error("That pet isn't available.");
+export async function adoptPetWithCoins(uid: string, petType: PetType) {
+  const pet = PET_CATALOG.find((catalogPet) => catalogPet.petType === petType);
+  if (!pet) throw new Error("That pet isn't available.");
   const userRef = doc(db, 'users', uid);
   const petRef = doc(db, 'users', uid, 'pets', petType);
 
-  await runTransaction(db, async (transaction) => {
-    const userSnapshot = await transaction.get(userRef);
-    const petSnapshot = await transaction.get(petRef);
+  return runTransaction(db, async (transaction) => {
+    const [userSnapshot, petSnapshot] = await Promise.all([transaction.get(userRef), transaction.get(petRef)]);
     if (!userSnapshot.exists()) throw new Error('Your player profile is not ready yet. Please try again.');
-    if (petSnapshot.exists()) throw new Error(`You already adopted ${shopPet.petName}.`);
+    if (petSnapshot.exists()) throw new Error(`You already adopted ${pet.petName}.`);
 
     const coins = Math.max(0, Number(userSnapshot.data().coins) || 0);
-    if (coins < shopPet.price) throw new Error(`You need ${shopPet.price - coins} more coins.`);
+    if (coins < PET_ADOPTION_COST) throw new Error(`You need ${PET_ADOPTION_COST - coins} more coins.`);
 
-    transaction.set(petRef, { petName: shopPet.petName, petType: shopPet.petType });
-    transaction.update(userRef, { coins: coins - shopPet.price, lastUpdated: serverTimestamp() });
+    transaction.set(petRef, { petName: pet.petName, petType: pet.petType, adoptedAt: serverTimestamp() });
+    transaction.update(userRef, {
+      coins: coins - PET_ADOPTION_COST,
+      petCount: Math.max(0, Number(userSnapshot.data().petCount) || 0) + 1,
+      lastUpdated: serverTimestamp(),
+    });
+    return coins - PET_ADOPTION_COST;
   });
 }

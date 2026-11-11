@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import GameFrame from '../components/frame';
 import { DrawingCanvas } from '../components/drawing-canvas';
 import { GameControlPressable } from '../components/game-control';
 import { useUserData } from '../hooks/useUserData';
-import { completeQuestForUser, PET_CATALOG, type Pet } from '../lib/userData';
+import { completeQuestForUser, COINS_PER_QUEST } from '../lib/userData';
 
 const INK = '#343434';
 const QUEST_DURATION_SECONDS = 15 * 60;
@@ -28,7 +28,7 @@ export default function QuestsScreen() {
   const [hasDrawing, setHasDrawing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [awardedPet, setAwardedPet] = useState<Pet | null>(null);
+  const [coinBalance, setCoinBalance] = useState<number | null>(null);
   const quest = quests.find((item) => item.id === selectedQuestId) ?? quests[0];
 
   useEffect(() => {
@@ -62,8 +62,8 @@ export default function QuestsScreen() {
     setSaving(true);
     setError('');
     try {
-      const pet = await completeQuestForUser(user.uid, quest.title, 'drawing');
-      setAwardedPet(pet);
+      const reward = await completeQuestForUser(user.uid, quest.title, 'drawing');
+      setCoinBalance(reward.coinBalance);
       setStage('complete');
     } catch {
       setError('Could not save your quest. Check your connection and try again.');
@@ -77,7 +77,7 @@ export default function QuestsScreen() {
     setStartedAt(null);
     setSecondsLeft(QUEST_DURATION_SECONDS);
     setHasDrawing(false);
-    setAwardedPet(null);
+    setCoinBalance(null);
     setError('');
     setStage('choose');
   };
@@ -178,13 +178,13 @@ export default function QuestsScreen() {
               </GameControlPressable>
             ) : (
               <>
-                {awardedPet && (
-                  <View style={styles.newPetCard}>
-                    <Image source={PET_CATALOG.find((pet) => pet.petType === awardedPet.petType)?.image} style={styles.newPetImage} resizeMode="contain" accessibilityLabel={awardedPet.petName} />
-                    <View style={styles.newPetCopy}><Text style={styles.newPetEyebrow}>NEW COMPANION</Text><Text style={styles.newPetName}>{awardedPet.petName} joined you!</Text></View>
+                <View style={styles.coinReward}>
+                  <Ionicons name="cash" size={24} color="#bd8a25" />
+                  <View style={styles.coinRewardCopy}>
+                    <Text style={styles.coinRewardTitle}>+{COINS_PER_QUEST} COINS</Text>
+                    <Text style={styles.coinRewardBalance}>{coinBalance ?? 0} coins ready to spend</Text>
                   </View>
-                )}
-                {!awardedPet && <Text style={[styles.taskInstruction, styles.textBackground]}>You found all five companions!</Text>}
+                </View>
                 <GameControlPressable controlId="quests:another" accessibilityRole="button" accessibilityLabel="Choose another quest" onPress={startAnotherQuest} style={styles.actionButton}>
                   <Text style={styles.actionLabel}>CHOOSE ANOTHER QUEST</Text>
                   <Ionicons name="arrow-forward" size={18} color="#fff" />
@@ -226,11 +226,10 @@ const styles = StyleSheet.create({
   timerHint: { marginTop: 13, color: '#555', fontSize: 9, textAlign: 'center' },
   drawingPrompt: { marginTop: 6, color: '#555', fontSize: 9, textAlign: 'center' },
   completeIcon: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', marginBottom: 8, borderRadius: 26, backgroundColor: '#478978' },
-  newPetCard: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 13, padding: 8, borderWidth: 1, borderColor: '#478978', borderRadius: 10, backgroundColor: '#f7fbf8' },
-  newPetImage: { width: 54, height: 54 },
-  newPetCopy: { flex: 1 },
-  newPetEyebrow: { color: '#478978', fontSize: 8, fontWeight: '900', letterSpacing: 0.7 },
-  newPetName: { marginTop: 3, color: INK, fontSize: 12, fontWeight: '900' },
+  coinReward: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 12, padding: 10, borderWidth: 1, borderColor: '#dfbd68', borderRadius: 10, backgroundColor: '#fff8dd' },
+  coinRewardCopy: { flex: 1 },
+  coinRewardTitle: { color: '#8b6619', fontSize: 13, fontWeight: '900' },
+  coinRewardBalance: { marginTop: 2, color: '#776440', fontSize: 9 },
   error: { marginTop: 7, color: '#fff', fontSize: 9, textAlign: 'center', textShadowColor: '#7d2828', textShadowRadius: 3 },
   textBackground: { backgroundColor: '#fff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, overflow: 'hidden' },
 });

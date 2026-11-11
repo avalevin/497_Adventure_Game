@@ -12,19 +12,27 @@ const petImages: Record<PetType, number> = {
   llama: require('../assets/llama.png'),
   dog: require('../assets/dog.png'),
 };
+const avatarImages: Record<string, number> = {
+  'avatar1s.png': require('../assets/avatar1s.png'),
+  'avatar2s.png': require('../assets/avatar2s.png'),
+  'avatar3s.png': require('../assets/avatar3s.png'),
+  'avatar4s.png': require('../assets/avatar4s.png'),
+  'avatar5s.png': require('../assets/avatar5s.png'),
+  'avatar6s.png': require('../assets/avatar6s.png'),
+};
 
 // Fixed scene positions: ducks gather in the pond, and the other companions stay in the grass.
 const petPositions: Record<PetType, { top: number; left: `${number}%` }> = {
-  babyduck: { top: 155, left: '8%' },
-  femaleduck: { top: 100, left: '68%' },
-  maleduck: { top: 50, left: '38%' },
-  llama: { top: 100, left: '12%' },
-  dog: { top: 50, left: '50%' },
+  babyduck: { top: 60, left: '8%' },
+  femaleduck: { top: 30, left: '68%' },
+  maleduck: { top: 20, left: '20%' },
+  llama: { top: 10, left: '12%' },
+  dog: { top: -50, left: '70%' },
 };
 
 export default function Index() {
   const router = useRouter();
-  const { user, pets, loading, error } = useUserData();
+  const { user, profile, pets, loading, error } = useUserData();
   const orderedPets = [...pets].sort((a, b) => PET_CATALOG.findIndex((pet) => pet.petType === a.petType) - PET_CATALOG.findIndex((pet) => pet.petType === b.petType));
 
   return (
@@ -39,6 +47,9 @@ export default function Index() {
           </GameControlPressable>
         ) : (
           <View style={styles.petContent}>
+            <View >
+              <Image source={avatarImages[profile?.avatar || 'avatar3s.png'] || avatarImages['avatar3s.png']} style={styles.avatarImage} resizeMode="contain" accessibilityLabel={`${profile?.username || 'Adventurer'} avatar`} />
+            </View>
             {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
             {!loading && !orderedPets.length && !error && <Text style={styles.message}>Complete a quest to meet your first companion!</Text>}
             {orderedPets.map((pet) => {
@@ -66,7 +77,9 @@ const styles = StyleSheet.create({
   playIcon: { fontSize: 16 },
   startPromptText: { color: '#343434', fontSize: 15, fontWeight: '900', letterSpacing: 0.3, fontFamily: 'monospace' },
   loadingMessage: { alignSelf: 'center', marginTop: 30, color: '#fff', fontSize: 12, fontWeight: '700', textShadowColor: '#17341e', textShadowRadius: 4 },
-  petContent: { width: '100%' },
+  petContent: { width: '100%', minHeight: 440, position: 'relative' },
+  // avatarBadge: { position: 'absolute', zIndex: 5, elevation: 5, top: 7, left: 7, maxWidth: 150, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 5, paddingVertical: 3, borderRadius: 23, backgroundColor: '#ffffffdc' },
+  avatarImage: { width: 100, height: 100 , top: 250, left: 150},
   message: { position: 'absolute', top: 28, alignSelf: 'center', color: '#fff', fontSize: 12, fontWeight: '700', textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
   error: { position: 'absolute', top: 5, alignSelf: 'center', color: '#fff', fontSize: 10, textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
   petImage: { width: 72, height: 72 },
