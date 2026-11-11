@@ -1,9 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useCallback, useState } from 'react';
 import { ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { GameControlsContext, type GameControlsContextValue } from './game-control';
 
 type Control = Parameters<GameControlsContextValue['registerControl']>[0];
@@ -87,7 +87,8 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
             </View>
             <ImageBackground
               source={require('../assets/swamp.png')}
-              style={styles.gameBackground}
+              style={styles.screenWindow}
+              imageStyle={styles.screenImage}
               resizeMode="cover"
             >
               {/* Screen content */}
@@ -166,8 +167,9 @@ const styles = StyleSheet.create({
   powerLabel: { position: 'absolute', top: 4, left: 11, flexDirection: 'row', alignItems: 'center', gap: 4 },
   powerDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#c9c9c9' },
   microText: { color: '#ccc', fontSize: 7, letterSpacing: 0.5 },
-  gameBackground: { flex: 1 },
-  gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 10, paddingTop: '5%' },
+  screenWindow: { flex: 1, overflow: 'hidden', borderRadius: 4 },
+  screenImage: { width: '100%', height: '100%' },
+  gameScreen: { flex: 1, alignItems: 'center', paddingHorizontal: 10, paddingTop: '5%', backgroundImage: `./assets/swamp.png')`},
   bottomBar: { minHeight: 126, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7, paddingHorizontal: 10, paddingVertical: 8 },
   directionalPad: { width: 88, height: 88, alignItems: 'center', justifyContent: 'center' },
   plusHorizontal: { position: 'absolute', width: 88, height: 29, borderRadius: 6, backgroundColor: INK },

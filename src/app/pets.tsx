@@ -1,19 +1,68 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import GameFrame from '../components/frame';
 import { useUserData } from '../hooks/useUserData';
-import { PET_CATALOG, type PetType } from '../lib/userData';
+import { adoptPetWithCoins, PET_CATALOG, SHOP_PETS, type AnyPetType, type ShopPetType } from '../lib/userData';
 import { GameControlPressable } from '../components/game-control';
 
 const INK = '#343434';
+
+// works for both quest pets and shop pets
+type PetCardData = {
+  petType: AnyPetType;
+  petName: string;
+  image?: number;
+  color?: string;
+  price?: number;
+};
+
 export default function PetsScreen() {
-  const { user, pets, loading, error } = useUserData();
-  const [selectedPet, setSelectedPet] = useState<PetType | null>(null);
-  const ownedTypes = new Set(pets.map((pet) => pet.petType));
+  const { user, profile, pets, loading, error } = useUserData();
+  const [selectedPet, setSelectedPet] = useState<AnyPetType | null>(null);
+  const [adopting, setAdopting] = useState(false);
+  const [adoptError, setAdoptError] = useState('');
+  const [banner, setBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!banner) return;
+    const t = setTimeout(() => setBanner(null), 2500);
+    return () => clearTimeout(t);
+  }, [banner]);
+
+  const coins = profile?.coins ?? 0;
+  const ownedTypes = new Set<string>(pets.map((pet) => pet.petType));
   const earnedPets = PET_CATALOG.filter((pet) => ownedTypes.has(pet.petType));
   const lockedPets = PET_CATALOG.filter((pet) => !ownedTypes.has(pet.petType));
-  const viewedPet = PET_CATALOG.find((pet) => pet.petType === selectedPet);
+
+  // adopted shop pets go with the rest of your companions
+  const companions: PetCardData[] = [
+    ...earnedPets,
+    ...SHOP_PETS.filter((pet) => ownedTypes.has(pet.petType)).map(({ petType, petName, color }) => ({ petType, petName, color })),
+  ];
+  const adoptable: PetCardData[] = SHOP_PETS.filter((pet) => !ownedTypes.has(pet.petType));
+
+  const viewedPet = [...companions, ...adoptable].find((pet) => pet.petType === selectedPet);
+  const viewedIsOwned = !!viewedPet && ownedTypes.has(viewedPet.petType);
+
+  const viewPet = (petType: AnyPetType | null) => {
+    setAdoptError('');
+    setSelectedPet(petType);
+  };
+
+  const adopt = async (pet: PetCardData) => {
+    if (!user || adopting) return;
+    setAdopting(true);
+    setAdoptError('');
+    try {
+      await adoptPetWithCoins(user.uid, pet.petType as ShopPetType);
+      setBanner(`You adopted ${pet.petName}!`);
+    } catch (e) {
+      setAdoptError(e instanceof Error ? e.message : 'Could not adopt this pet. Try again.');
+    } finally {
+      setAdopting(false);
+    }
+  };
 
   return (
     <GameFrame activeTab="PETS">
@@ -24,6 +73,7 @@ export default function PetsScreen() {
             <Text style={styles.progressTitle}>Collection progress</Text>
             <Text style={styles.progressHint}>{earnedPets.length} earned · {PET_CATALOG.length - earnedPets.length} still out there</Text>
           </View>
+          {!!user && <View style={styles.coinPill}><Text style={styles.coinText}>${coins}</Text></View>}
           <Text style={styles.progressCount}>{earnedPets.length}/{PET_CATALOG.length}</Text>
         </View>
 
@@ -31,20 +81,33 @@ export default function PetsScreen() {
         {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
         {!user && !loading && <Text style={styles.statusText}>Log in to see your companions.</Text>}
 
+        {banner && <View style={styles.banner}><Text style={styles.bannerText}>{banner}</Text></View>}
+
         {viewedPet && (
           <View style={styles.detailCard}>
-            <Image source={viewedPet.image} style={styles.detailImage} resizeMode="contain" accessibilityLabel={viewedPet.petName} />
+            <PetArt pet={viewedPet} size={48} />
             <View style={styles.detailCopy}>
-              <Text style={styles.detailEyebrow}>YOUR COMPANION</Text>
+              <Text style={styles.detailEyebrow}>{viewedIsOwned ? 'YOUR COMPANION' : '✦ NEW FRIEND ✦'}</Text>
               <Text style={styles.detailName}>{viewedPet.petName}</Text>
             </View>
-            <GameControlPressable controlId="pets:close-preview" accessibilityRole="button" accessibilityLabel="Close pet preview" onPress={() => setSelectedPet(null)}>
+            <GameControlPressable controlId="pets:close-preview" accessibilityRole="button" accessibilityLabel="Close pet preview" onPress={() => viewPet(null)}>
               <Ionicons name="close-circle" size={23} color="#777" />
             </GameControlPressable>
           </View>
         )}
 
-        {!!earnedPets.length && <PetSection title="YOUR COMPANIONS" caption="Earned by completing quests" pets={earnedPets} onView={setSelectedPet} />}
+        {viewedPet && !viewedIsOwned && (
+          <>
+            <GameControlPressable controlId="pets:adopt" accessibilityRole="button" style={styles.adoptButton} onPress={() => adopt(viewedPet)} disabled={adopting}>
+              <Text style={styles.adoptText}>{adopting ? 'ADOPTING…' : `ADOPT! ($${viewedPet.price})`}</Text>
+            </GameControlPressable>
+            {!!adoptError && <Text accessibilityLiveRegion="polite" style={styles.error}>{adoptError}</Text>}
+          </>
+        )}
+
+        {!!companions.length && <PetSection title="YOUR COMPANIONS" caption="Earned on quests or adopted with coins" pets={companions} onView={viewPet} />}
+
+        {!!user && !!adoptable.length && <PetSection title="ADOPT WITH COINS" caption="Earn coins by finishing quests" pets={adoptable} onView={viewPet} />}
 
         <View style={styles.lockedSection}>
           <View style={styles.sectionHeading}>
@@ -69,11 +132,22 @@ export default function PetsScreen() {
   );
 }
 
+function PetArt({ pet, size }: { pet: PetCardData; size: number }) {
+  if (pet.image) {
+    return <Image source={pet.image} style={{ width: size, height: size }} resizeMode="contain" accessibilityLabel={pet.petName} />;
+  }
+  return (
+    <View style={[styles.placeholderArt, { width: size, height: size, backgroundColor: pet.color }]}>
+      <Ionicons name="paw" size={size * 0.45} color="#fff" />
+    </View>
+  );
+}
+
 function PetSection({ title, caption, pets, onView }: {
   title: string;
   caption: string;
-  pets: typeof PET_CATALOG;
-  onView: (id: PetType) => void;
+  pets: PetCardData[];
+  onView: (id: AnyPetType) => void;
 }) {
   return (
     <View style={styles.petSection}>
@@ -85,11 +159,11 @@ function PetSection({ title, caption, pets, onView }: {
         {pets.map((pet) => (
           <GameControlPressable key={pet.petType} controlId={`pets:view:${pet.petType}`} accessibilityRole="button" accessibilityLabel={`View ${pet.petName}`} onPress={() => onView(pet.petType)} style={styles.petCard}>
             <View style={styles.petArt}>
-              <Image source={pet.image} style={styles.petImage} resizeMode="contain" accessibilityLabel={pet.petName} />
-              <View style={styles.artBadge}><Ionicons name="checkmark" size={12} color={INK} /></View>
+              <PetArt pet={pet} size={70} />
+              <View style={styles.artBadge}><Ionicons name={pet.price ? 'cart-outline' : 'checkmark'} size={12} color={INK} /></View>
             </View>
             <Text style={styles.petName}>{pet.petName}</Text>
-            <Text style={styles.petKind}>{pet.petType.toUpperCase()}</Text>
+            <Text style={styles.petKind}>{pet.price ? `ADOPT · $${pet.price}` : pet.petType.toUpperCase()}</Text>
           </GameControlPressable>
         ))}
       </View>
@@ -131,4 +205,12 @@ const styles = StyleSheet.create({
   petCopy: { flex: 1 },
   lockedName: { color: '#777', fontSize: 11, fontWeight: '900' },
   textBackground: { backgroundColor: '#fff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, overflow: 'hidden' },
+  // coins + adopt stuff
+  coinPill: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8, backgroundColor: '#fff' },
+  coinText: { color: INK, fontSize: 10, fontWeight: '900' },
+  banner: { width: '100%', marginTop: 9, padding: 7, borderRadius: 8, backgroundColor: '#478978' },
+  bannerText: { color: '#fff', fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  placeholderArt: { alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
+  adoptButton: { width: '100%', alignItems: 'center', marginTop: 7, paddingVertical: 9, borderRadius: 8, backgroundColor: '#478978' },
+  adoptText: { color: '#fff', fontSize: 12, fontWeight: '900', letterSpacing: 0.5 },
 });
