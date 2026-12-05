@@ -3,7 +3,7 @@ import type { User } from 'firebase/auth';
 import { db } from '../../firebase';
 
 export type DiscoveryType = 'picture' | 'drawing' | 'recording';
-export type PetType = 'babyduck' | 'femaleduck' | 'maleduck' | 'llama' | 'dog';
+export type PetType = 'babyduck' | 'femaleduck' | 'maleduck' | 'llama' | 'dog' | 'alligator' | 'bumblebee';
 export const PET_ADOPTION_COST = 30;
 
 export type Pet = {
@@ -28,6 +28,9 @@ export const PET_CATALOG: { petType: PetType; petName: string; image: number }[]
   { petType: 'maleduck', petName: 'Male Duck', image: require('../assets/maleduck.png') },
   { petType: 'llama', petName: 'Llama', image: require('../assets/llama.png') },
   { petType: 'dog', petName: 'Dog', image: require('../assets/dog.png') },
+  { petType: 'alligator', petName: 'Alligator', image: require('../assets/alligator.png') },
+  { petType: 'bumblebee', petName: 'Bumblebee', image: require('../assets/bumblebee.png') },
+
 ];
 
 export async function ensureUserProfile(user: User, username?: string) {
