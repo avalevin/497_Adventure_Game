@@ -28,6 +28,13 @@
     "plugins": [
       "expo-router",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Adventure Game to use your camera to complete quests.",
+          "microphonePermission": "Allow Adventure Game to use your microphone to record sounds."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",

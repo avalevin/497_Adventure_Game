@@ -33,10 +33,17 @@ service cloud.firestore {
 
     function validQuest(data) {
       return data.keys().hasAll(['questname', 'completedAt', 'discoveryType'])
-        && data.keys().hasOnly(['questname', 'completedAt', 'discoveryType'])
-        && data.questname in ['Leaf Detective', 'Sound Scout']
+        && data.keys().hasOnly(['questname', 'completedAt', 'discoveryType', 'response'])
+        && data.questname in [
+          'Leaf Detective', 'Sound Scout', 'Cloud Collector', 'Tiny Trailblazer',
+          'Color Hunt', 'Bug Observer', 'Nature Pattern Finder', 'Sky Watcher',
+          'Rock Researcher', 'Flower Explorer', 'Bird Spotter', 'Weather Watch',
+          'Tree Tracker', 'Shape Safari', 'Outdoor Artist', 'Seed Seeker',
+          'Water Wonder', 'Texture Tracker', 'Nature Storyteller', 'Moon Mapper'
+        ]
         && data.completedAt == request.time
-        && data.discoveryType == 'drawing';
+        && data.discoveryType in ['drawing', 'camera', 'text']
+        && (!('response' in data) || (data.response is string && data.response.size() <= 1000));
     }
 
     function validPet(petId, data) {

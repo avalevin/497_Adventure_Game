@@ -2,7 +2,7 @@ import { collection, doc, getDoc, runTransaction, serverTimestamp, setDoc } from
 import type { User } from 'firebase/auth';
 import { db } from '../../firebase';
 
-export type DiscoveryType = 'picture' | 'drawing' | 'recording';
+export type DiscoveryType = 'picture' | 'drawing' | 'recording' | 'camera' | 'text';
 export type PetType = 'babyduck' | 'femaleduck' | 'maleduck' | 'llama' | 'dog' | 'alligator' | 'bumblebee';
 export const PET_ADOPTION_COST = 30;
 
@@ -69,6 +69,7 @@ export async function completeQuestForUser(
   uid: string,
   questname: string,
   discoveryType: DiscoveryType,
+  response?: string,
 ): Promise<{ coinsAwarded: number; coinBalance: number }> {
   const userRef = doc(db, 'users', uid);
   const questRef = doc(collection(db, 'users', uid, 'completed_quests'));
@@ -80,7 +81,12 @@ export async function completeQuestForUser(
     const coins = Math.max(0, Number(userSnapshot.data().coins) || 0);
     const coinBalance = coins + COINS_PER_QUEST;
 
-    transaction.set(questRef, { questname, completedAt: serverTimestamp(), discoveryType });
+    transaction.set(questRef, {
+      questname,
+      completedAt: serverTimestamp(),
+      discoveryType,
+      ...(response ? { response: response.slice(0, 1000) } : {}),
+    });
     transaction.update(userRef, {
       coins: coinBalance,
       lastUpdated: serverTimestamp(),

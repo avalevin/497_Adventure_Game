@@ -3,10 +3,26 @@ import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native
 import { GameControlPressable } from './game-control';
 
 type Point = { x: number; y: number };
+type Stroke = { points: Point[]; color: string; eraser: boolean };
 type DrawingCanvasProps = { onDrawingChange: (hasDrawing: boolean) => void };
 
+const palette = [
+  { label: 'Red', color: '#e53935' },
+  { label: 'Orange', color: '#fb8c00' },
+  { label: 'Yellow', color: '#fdd835' },
+  { label: 'Light green', color: '#8bc34a' },
+  { label: 'Dark green', color: '#2e7d32' },
+  { label: 'Light blue', color: '#4fc3f7' },
+  { label: 'Dark blue', color: '#1565c0' },
+  { label: 'Pink', color: '#ec407a' },
+  { label: 'Black', color: '#212121' },
+  { label: 'Purple', color: '#8e24aa' },
+];
+
 export function DrawingCanvas({ onDrawingChange }: DrawingCanvasProps) {
-  const [strokes, setStrokes] = useState<Point[][]>([]);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [selectedColor, setSelectedColor] = useState(palette[0].color);
+  const [eraser, setEraser] = useState(false);
   const isDrawing = useRef(false);
   const lastPoint = useRef<Point | null>(null);
 
@@ -14,7 +30,7 @@ export function DrawingCanvas({ onDrawingChange }: DrawingCanvasProps) {
     const point = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY };
     isDrawing.current = true;
     lastPoint.current = point;
-    setStrokes((current) => [...current, [point]]);
+    setStrokes((current) => [...current, { points: [point], color: selectedColor, eraser }]);
     onDrawingChange(true);
   };
 
@@ -26,8 +42,8 @@ export function DrawingCanvas({ onDrawingChange }: DrawingCanvasProps) {
     lastPoint.current = point;
     setStrokes((current) => {
       const next = [...current];
-      const activeStroke = [...next[next.length - 1], point];
-      next[next.length - 1] = activeStroke;
+      const activeStroke = next[next.length - 1];
+      next[next.length - 1] = { ...activeStroke, points: [...activeStroke.points, point] };
       return next;
     });
   };
@@ -55,6 +71,27 @@ export function DrawingCanvas({ onDrawingChange }: DrawingCanvasProps) {
           <Text style={styles.clearLabel}>CLEAR</Text>
         </GameControlPressable>
       </View>
+      <View style={styles.palette} accessibilityLabel="Drawing colors">
+        {palette.map((item) => (
+          <GameControlPressable
+            key={item.label}
+            controlId={`quests:color:${item.label.toLowerCase().replaceAll(' ', '-')}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.label} drawing color`}
+            accessibilityState={{ selected: selectedColor === item.color && !eraser }}
+            onPress={() => { setSelectedColor(item.color); setEraser(false); }}
+            style={[styles.swatch, { backgroundColor: item.color }, selectedColor === item.color && !eraser && styles.selectedSwatch]}
+          />
+        ))}
+        <GameControlPressable
+          controlId="quests:color:eraser"
+          accessibilityRole="button"
+          accessibilityLabel="Eraser"
+          accessibilityState={{ selected: eraser }}
+          onPress={() => setEraser(true)}
+          style={[styles.eraserButton, eraser && styles.selectedSwatch]}
+        ><Text style={styles.eraserLabel}>ERASE</Text></GameControlPressable>
+      </View>
       <View
         accessibilityLabel="Drawing canvas"
         onStartShouldSetResponder={() => true}
@@ -68,10 +105,10 @@ export function DrawingCanvas({ onDrawingChange }: DrawingCanvasProps) {
       >
         {strokes.map((stroke, strokeIndex) => (
           <View key={`stroke-${strokeIndex}`} pointerEvents="none">
-            {stroke.length === 1 ? (
-              <View style={[styles.dot, { left: stroke[0].x - 2, top: stroke[0].y - 2 }]} />
-            ) : stroke.slice(1).map((point, pointIndex) => {
-              const previous = stroke[pointIndex];
+            {stroke.points.length === 1 ? (
+              <View style={[styles.dot, { left: stroke.points[0].x - 3, top: stroke.points[0].y - 3, backgroundColor: stroke.eraser ? '#fff' : stroke.color }]} />
+            ) : stroke.points.slice(1).map((point, pointIndex) => {
+              const previous = stroke.points[pointIndex];
               const dx = point.x - previous.x;
               const dy = point.y - previous.y;
               const length = Math.max(2, Math.sqrt(dx * dx + dy * dy));
@@ -85,6 +122,7 @@ export function DrawingCanvas({ onDrawingChange }: DrawingCanvasProps) {
                       left: (previous.x + point.x) / 2 - length / 2,
                       top: (previous.y + point.y) / 2 - 2,
                       width: length,
+                      backgroundColor: stroke.eraser ? '#fff' : stroke.color,
                       transform: [{ rotate: `${angle}rad` }],
                     },
                   ]}
@@ -103,6 +141,11 @@ const styles = StyleSheet.create({
   container: { width: '100%', marginTop: 10 },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 },
   toolbarLabel: { color: '#555', fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
+  palette: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 7, marginBottom: 7 },
+  swatch: { width: 24, height: 24, borderWidth: 1, borderColor: '#888', borderRadius: 12 },
+  selectedSwatch: { borderWidth: 3, borderColor: '#343434' },
+  eraserButton: { minHeight: 26, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, borderWidth: 1, borderColor: '#aaa', borderRadius: 6, backgroundColor: '#fff' },
+  eraserLabel: { color: '#555', fontSize: 7, fontWeight: '900' },
   clearButton: { minWidth: 54, minHeight: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderWidth: 1, borderColor: '#aaa', borderRadius: 6, backgroundColor: '#fff' },
   clearButtonDisabled: { opacity: 0.5 },
   clearLabel: { color: '#555', fontSize: 8, fontWeight: '900' },

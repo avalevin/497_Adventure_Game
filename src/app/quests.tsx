@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { CameraView, useCameraPermissions, type CameraView as CameraViewType } from 'expo-camera';
 import GameFrame from '../components/frame';
 import { DrawingCanvas } from '../components/drawing-canvas';
 import { GameControlPressable } from '../components/game-control';
@@ -14,15 +15,41 @@ const QUEST_DURATION_SECONDS = 15 * 60;
 const quests = [
   { id: 'leaves', title: 'Leaf Detective', prompt: 'Find three leaves that look different.', icon: 'leaf' as const, color: '#719875', instruction: 'Look closely at three different leaves. Notice their shapes, edges, and patterns.' },
   { id: 'sounds', title: 'Sound Scout', prompt: 'Listen for a bird, breeze, or other outdoor sound.', icon: 'ear' as const, color: '#6486a6', instruction: 'Find a comfortable spot and listen for outdoor sounds. Notice what you hear and where it might come from.' },
+  { id: 'clouds', title: 'Cloud Collector', prompt: 'Find a cloud that looks like something.', icon: 'cloud' as const, color: '#86a9bd', instruction: 'Look up safely and describe the shapes you see in the clouds.' },
+  { id: 'trail', title: 'Tiny Trailblazer', prompt: 'Find a tiny thing most people might miss.', icon: 'search' as const, color: '#8d9b67', instruction: 'Look closely near the path for a tiny natural detail.' },
+  { id: 'colors', title: 'Color Hunt', prompt: 'Find three different colors in nature.', icon: 'color-palette' as const, color: '#ba826c', instruction: 'Notice colors in plants, stones, and the sky.' },
+  { id: 'bugs', title: 'Bug Observer', prompt: 'Watch a bug from a comfortable distance.', icon: 'bug' as const, color: '#84925f', instruction: 'Observe where it goes and how it moves. Leave it undisturbed.' },
+  { id: 'patterns', title: 'Nature Pattern Finder', prompt: 'Spot a pattern outdoors.', icon: 'grid' as const, color: '#7f8cb0', instruction: 'Look for repeating lines, spots, or shapes.' },
+  { id: 'sky', title: 'Sky Watcher', prompt: 'Notice how the sky changes around you.', icon: 'sunny' as const, color: '#d5a34f', instruction: 'Look for light, shadows, and colors in the sky.' },
+  { id: 'rocks', title: 'Rock Researcher', prompt: 'Find a rock with an interesting texture.', icon: 'diamond' as const, color: '#8c827a', instruction: 'Describe its shape, color, and texture without taking it home.' },
+  { id: 'flowers', title: 'Flower Explorer', prompt: 'Find a flower and notice its details.', icon: 'flower' as const, color: '#bc7790', instruction: 'Look at the petals and leaves. Avoid picking it.' },
+  { id: 'birds', title: 'Bird Spotter', prompt: 'Look and listen for a bird.', icon: 'eye' as const, color: '#65949b', instruction: 'Notice its colors or call from a distance.' },
+  { id: 'weather', title: 'Weather Watch', prompt: 'Notice what the weather is doing.', icon: 'cloudy' as const, color: '#71869c', instruction: 'Look for wind, clouds, sunshine, or rain.' },
+  { id: 'trees', title: 'Tree Tracker', prompt: 'Find two trees that look different.', icon: 'git-branch' as const, color: '#62866d', instruction: 'Compare their bark, branches, and leaves.' },
+  { id: 'shapes', title: 'Shape Safari', prompt: 'Find a circle, a line, and a zigzag outside.', icon: 'shapes' as const, color: '#a77eaa', instruction: 'Find shapes in nature without moving anything.' },
+  { id: 'artist', title: 'Outdoor Artist', prompt: 'Find a scene you would like to draw.', icon: 'brush' as const, color: '#bd8860', instruction: 'Choose a view and notice its closest and farthest parts.' },
+  { id: 'seeds', title: 'Seed Seeker', prompt: 'Look for a seed or seed pod.', icon: 'ellipse' as const, color: '#9d925d', instruction: 'Notice how it might travel. Leave it where you found it.' },
+  { id: 'water', title: 'Water Wonder', prompt: 'Find water or a sign that water was here.', icon: 'water' as const, color: '#598fae', instruction: 'Notice a puddle, stream, or damp ground with your grown-up.' },
+  { id: 'textures', title: 'Texture Tracker', prompt: 'Find something smooth and something rough.', icon: 'hand-left' as const, color: '#987f69', instruction: 'Describe the textures without touching anything unsafe.' },
+  { id: 'story', title: 'Nature Storyteller', prompt: 'Imagine a short story about a place outdoors.', icon: 'book' as const, color: '#9a7ca0', instruction: 'Use something you noticed as the start of your story.' },
+  { id: 'moon', title: 'Moon Mapper', prompt: 'Look for the moon or a bright object in the sky.', icon: 'moon' as const, color: '#7f88a5', instruction: 'With your grown-up, notice what you can see in the sky.' },
 ];
 
-type QuestStage = 'choose' | 'timer' | 'drawing' | 'complete';
+type QuestStage = 'choose' | 'timer' | 'respond' | 'complete';
+type ResponseMode = 'drawing' | 'camera' | 'text';
 
 export default function QuestsScreen() {
   const router = useRouter();
   const { user, loading: userLoading, error: userError } = useUserData();
   const [selectedQuestId, setSelectedQuestId] = useState(quests[0].id);
+  const [visibleQuestIds, setVisibleQuestIds] = useState(quests.slice(0, 4).map((item) => item.id));
+  const [newQuestId, setNewQuestId] = useState<string | null>(null);
   const [stage, setStage] = useState<QuestStage>('choose');
+  const [responseMode, setResponseMode] = useState<ResponseMode>('drawing');
+  const [textResponse, setTextResponse] = useState('');
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const cameraRef = useRef<CameraViewType>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(QUEST_DURATION_SECONDS);
   const [hasDrawing, setHasDrawing] = useState(false);
@@ -30,6 +57,7 @@ export default function QuestsScreen() {
   const [error, setError] = useState('');
   const [coinBalance, setCoinBalance] = useState<number | null>(null);
   const quest = quests.find((item) => item.id === selectedQuestId) ?? quests[0];
+  const visibleQuests = visibleQuestIds.map((id) => quests.find((item) => item.id === id)!).filter(Boolean);
 
   useEffect(() => {
     if (stage !== 'timer' || startedAt === null) return undefined;
@@ -37,7 +65,7 @@ export default function QuestsScreen() {
     const updateTimer = () => {
       const remaining = Math.max(0, QUEST_DURATION_SECONDS - Math.floor((Date.now() - startedAt) / 1000));
       setSecondsLeft(remaining);
-      if (remaining === 0) setStage('drawing');
+      if (remaining === 0) setStage('respond');
     };
 
     const timer = setInterval(updateTimer, 1000);
@@ -55,14 +83,20 @@ export default function QuestsScreen() {
     setStage('timer');
   };
 
-  const beginDrawing = () => setStage('drawing');
+  const beginResponse = () => setStage('respond');
 
-  const submitDrawing = async () => {
-    if (!user || !hasDrawing || saving) return;
+  const submitResponse = async () => {
+    const canSubmit = responseMode === 'drawing' ? hasDrawing : responseMode === 'camera' ? Boolean(photoUri) : Boolean(textResponse.trim());
+    if (!user || !canSubmit || saving) return;
     setSaving(true);
     setError('');
     try {
-      const reward = await completeQuestForUser(user.uid, quest.title, 'drawing');
+      const reward = await completeQuestForUser(
+        user.uid,
+        quest.title,
+        responseMode === 'drawing' ? 'drawing' : responseMode === 'camera' ? 'camera' : 'text',
+        responseMode === 'text' ? textResponse.trim() : undefined,
+      );
       setCoinBalance(reward.coinBalance);
       setStage('complete');
     } catch {
@@ -72,11 +106,25 @@ export default function QuestsScreen() {
     }
   };
 
+  const takePhoto = async () => {
+    const photo = await cameraRef.current?.takePictureAsync({ quality: 0.65 });
+    if (photo?.uri) setPhotoUri(photo.uri);
+  };
+
   const startAnotherQuest = () => {
-    setSelectedQuestId(quests[0].id);
+    const nextId = quests.find((item) => !visibleQuestIds.includes(item.id))?.id;
+    setVisibleQuestIds((current) => {
+      const remaining = current.filter((id) => id !== selectedQuestId);
+      return nextId ? [...remaining, nextId] : remaining;
+    });
+    setNewQuestId(nextId ?? null);
+    setSelectedQuestId(visibleQuestIds.find((id) => id !== selectedQuestId) ?? nextId ?? quests[0].id);
     setStartedAt(null);
     setSecondsLeft(QUEST_DURATION_SECONDS);
     setHasDrawing(false);
+    setTextResponse('');
+    setPhotoUri(null);
+    setResponseMode('drawing');
     setCoinBalance(null);
     setError('');
     setStage('choose');
@@ -90,9 +138,9 @@ export default function QuestsScreen() {
         {stage === 'choose' && (
           <>
             <Text style={[styles.gameTitle, styles.textBackground]}>PICK A QUEST</Text>
-            <Text style={[styles.intro, styles.textBackground]}>Choose one outdoor task to explore.</Text>
+            <Text style={[styles.intro, styles.textBackground]}>Choose one of the outdoor tasks to explore.</Text>
             <View style={styles.questList}>
-              {quests.map((item) => {
+              {visibleQuests.map((item) => {
                 const selected = selectedQuestId === item.id;
                 return (
                   <GameControlPressable
@@ -101,12 +149,12 @@ export default function QuestsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Choose ${item.title}`}
                     accessibilityState={{ selected }}
-                    onPress={() => setSelectedQuestId(item.id)}
+                    onPress={() => { setSelectedQuestId(item.id); if (newQuestId === item.id) setNewQuestId(null); }}
                     style={[styles.questCard, selected && styles.selectedQuestCard]}
                   >
                     <View style={[styles.questIcon, { backgroundColor: item.color }]}><Ionicons name={item.icon} size={21} color="#fff" /></View>
                     <View style={styles.questCopy}>
-                      <Text style={styles.questTitle}>{item.title}</Text>
+                      <View style={styles.questTitleRow}><Text style={styles.questTitle}>{item.title}</Text>{newQuestId === item.id && <Text style={styles.newBadge}>NEW</Text>}</View>
                       <Text style={styles.questPrompt}>{item.prompt}</Text>
                     </View>
                     <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={selected ? '#478978' : '#aaa'} />
@@ -140,38 +188,66 @@ export default function QuestsScreen() {
               <Text style={styles.timerCaption}>TIME LEFT</Text>
             </View>
             <Text style={[styles.timerHint, styles.textBackground]}>Stay with your grown-up while you explore.</Text>
-            <GameControlPressable controlId="quests:draw-now" accessibilityRole="button" accessibilityLabel="Finish exploring and draw your response" onPress={beginDrawing} style={styles.actionButton}>
-              <Text style={styles.actionLabel}>I’M READY TO DRAW</Text>
-              <Ionicons name="brush" size={18} color="#fff" />
+            <GameControlPressable controlId="quests:respond-now" accessibilityRole="button" accessibilityLabel="Finish exploring and choose how to respond" onPress={beginResponse} style={styles.actionButton}>
+              <Text style={styles.actionLabel}>I’M READY TO SHARE</Text>
+              <Ionicons name="arrow-forward" size={18} color="#fff" />
             </GameControlPressable>
           </View>
         )}
 
-        {(stage === 'drawing' || stage === 'complete') && (
+        {(stage === 'respond' || stage === 'complete') && (
           <View style={styles.stagePanel}>
             {stage === 'complete' ? (
               <>
                 <View style={styles.completeIcon}><Ionicons name="checkmark" size={27} color="#fff" /></View>
                 <Text style={[styles.stageTitle, styles.textBackground]}>QUEST COMPLETE!</Text>
-                <Text style={[styles.drawingPrompt, styles.textBackground]}>Your quest is saved. Here’s your drawing.</Text>
+                <Text style={[styles.drawingPrompt, styles.textBackground]}>Your quest is saved. Great exploring!</Text>
               </>
             ) : (
               <>
-                <Text style={[styles.stageEyebrow, styles.textBackground]}>DRAW YOUR DISCOVERY</Text>
+                <Text style={[styles.stageEyebrow, styles.textBackground]}>SHARE YOUR DISCOVERY</Text>
                 <Text style={[styles.stageTitle, styles.textBackground]}>{quest.title}</Text>
-                <Text style={[styles.drawingPrompt, styles.textBackground]}>Draw what you noticed outside.</Text>
+                <Text style={[styles.drawingPrompt, styles.textBackground]}>Choose a way to share what you noticed.</Text>
               </>
             )}
-            <DrawingCanvas onDrawingChange={setHasDrawing} />
-            {stage === 'drawing' ? (
+            {stage === 'respond' && (
+              <>
+                <View style={styles.modeRow}>
+                  {(['drawing', 'camera', 'text'] as const).map((mode) => (
+                    <GameControlPressable key={mode} controlId={`quests:mode:${mode}`} accessibilityRole="button" accessibilityLabel={`${mode} response`} accessibilityState={{ selected: responseMode === mode }} onPress={() => setResponseMode(mode)} style={[styles.modeButton, responseMode === mode && styles.selectedMode]}>
+                      <Ionicons name={mode === 'drawing' ? 'brush' : mode === 'camera' ? 'camera' : 'create'} size={16} color={responseMode === mode ? '#fff' : INK} />
+                      <Text style={[styles.modeLabel, responseMode === mode && styles.selectedModeLabel]}>{mode.toUpperCase()}</Text>
+                    </GameControlPressable>
+                  ))}
+                </View>
+                {responseMode === 'drawing' && <DrawingCanvas onDrawingChange={setHasDrawing} />}
+                {responseMode === 'camera' && (
+                  <View style={styles.cameraPanel}>
+                    {photoUri ? (
+                      <Image source={{ uri: photoUri }} style={styles.capturedPhoto} resizeMode="cover" accessibilityLabel="Photo of your discovery" />
+                    ) : cameraPermission?.granted ? (
+                      <CameraView ref={cameraRef} style={styles.cameraPreview} facing="back" />
+                    ) : (
+                      <View style={styles.permissionPanel}>
+                        <Text style={styles.permissionText}>Allow camera access to take a photo.</Text>
+                        <GameControlPressable controlId="quests:camera-permission" accessibilityRole="button" accessibilityLabel="Allow camera access" onPress={() => { void requestCameraPermission(); }} style={styles.smallActionButton}><Text style={styles.actionLabel}>ALLOW CAMERA</Text></GameControlPressable>
+                      </View>
+                    )}
+                    {!!cameraPermission?.granted && <GameControlPressable controlId="quests:take-photo" accessibilityRole="button" accessibilityLabel="Take photo" onPress={() => { void takePhoto(); }} style={styles.smallActionButton}><Text style={styles.actionLabel}>{photoUri ? 'TAKE ANOTHER' : 'TAKE PHOTO'}</Text></GameControlPressable>}
+                  </View>
+                )}
+                {responseMode === 'text' && <TextInput accessibilityLabel="Write about your discovery" multiline maxLength={1000} value={textResponse} onChangeText={setTextResponse} placeholder="What did you notice?" textAlignVertical="top" style={styles.responseInput} />}
+              </>
+            )}
+            {stage === 'respond' ? (
               <GameControlPressable
-                controlId="quests:submit-drawing"
+                controlId="quests:submit-response"
                 accessibilityRole="button"
-                accessibilityLabel="Save drawing and complete quest"
-                accessibilityState={{ disabled: !hasDrawing || saving }}
-                disabled={!hasDrawing || saving}
-                onPress={submitDrawing}
-                style={[styles.actionButton, (!hasDrawing || saving) && styles.disabledButton]}
+                accessibilityLabel="Save response and complete quest"
+                accessibilityState={{ disabled: !(responseMode === 'drawing' ? hasDrawing : responseMode === 'camera' ? photoUri : textResponse.trim()) || saving }}
+                disabled={!(responseMode === 'drawing' ? hasDrawing : responseMode === 'camera' ? photoUri : textResponse.trim()) || saving}
+                onPress={submitResponse}
+                style={[styles.actionButton, (!(responseMode === 'drawing' ? hasDrawing : responseMode === 'camera' ? photoUri : textResponse.trim()) || saving) && styles.disabledButton]}
               >
                 <Text style={styles.actionLabel}>{saving ? 'SAVING QUEST…' : 'COMPLETE QUEST'}</Text>
                 <Ionicons name={saving ? 'hourglass-outline' : 'checkmark'} size={18} color="#fff" />
@@ -210,7 +286,9 @@ const styles = StyleSheet.create({
   selectedQuestCard: { borderColor: '#478978', backgroundColor: '#f7fbf8' },
   questIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
   questCopy: { flex: 1, minWidth: 0 },
+  questTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   questTitle: { color: INK, fontSize: 12, fontWeight: '900' },
+  newBadge: { overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, backgroundColor: '#f3c85e', color: '#513d08', fontSize: 7, fontWeight: '900' },
   questPrompt: { marginTop: 3, color: '#777', fontSize: 9, lineHeight: 12 },
   actionButton: { width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, paddingHorizontal: 8, borderRadius: 9, backgroundColor: '#478978' },
   disabledButton: { backgroundColor: '#a8a8a8' },
@@ -225,6 +303,18 @@ const styles = StyleSheet.create({
   timerCaption: { color: '#777', fontSize: 8, fontWeight: '900', letterSpacing: 1 },
   timerHint: { marginTop: 13, color: '#555', fontSize: 9, textAlign: 'center' },
   drawingPrompt: { marginTop: 6, color: '#555', fontSize: 9, textAlign: 'center' },
+  modeRow: { width: '100%', flexDirection: 'row', gap: 7, marginTop: 10 },
+  modeButton: { flex: 1, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderColor: '#d4d4d4', borderRadius: 8, backgroundColor: '#fff' },
+  selectedMode: { borderColor: '#478978', backgroundColor: '#478978' },
+  modeLabel: { color: INK, fontSize: 8, fontWeight: '900' },
+  selectedModeLabel: { color: '#fff' },
+  cameraPanel: { width: '100%', marginTop: 10 },
+  cameraPreview: { width: '100%', height: 250, overflow: 'hidden', borderRadius: 9, backgroundColor: '#222' },
+  capturedPhoto: { width: '100%', height: 250, borderRadius: 9, backgroundColor: '#eee' },
+  permissionPanel: { minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: 9, padding: 12, borderRadius: 9, backgroundColor: '#fff' },
+  permissionText: { color: '#555', fontSize: 10, textAlign: 'center' },
+  smallActionButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center', marginTop: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#478978' },
+  responseInput: { width: '100%', minHeight: 160, marginTop: 10, padding: 12, borderWidth: 1, borderColor: '#d4d4d4', borderRadius: 9, backgroundColor: '#fff', color: INK, fontSize: 13 },
   completeIcon: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', marginBottom: 8, borderRadius: 26, backgroundColor: '#478978' },
   coinReward: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 12, padding: 10, borderWidth: 1, borderColor: '#dfbd68', borderRadius: 10, backgroundColor: '#fff8dd' },
   coinRewardCopy: { flex: 1 },
