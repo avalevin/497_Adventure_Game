@@ -1,17 +1,108 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function validAvatar(avatar) {
+      return avatar in [
+        'avatar1s.png', 'avatar2s.png', 'avatar3s.png',
+        'avatar4s.png', 'avatar5s.png', 'avatar6s.png'
+      ];
+    }
+
+    function validProfile(data) {
+      return data.keys().hasAll([
+          'username', 'email', 'avatar', 'petCount', 'coins', 'createdAt', 'lastUpdated'
+        ])
+        && data.keys().hasOnly([
+          'username', 'email', 'avatar', 'petCount', 'coins', 'createdAt', 'lastUpdated'
+        ])
+        && data.username is string
+        && data.username.size() > 0
+        && data.username.size() <= 40
+        && data.email is string
+        && data.email == request.auth.token.email
+        && validAvatar(data.avatar)
+        && data.petCount == 0
+        && data.coins == 0
+        && data.createdAt == request.time
+        && data.lastUpdated == request.time;
+    }
+
+    function validQuest(data) {
+      return data.keys().hasAll(['questname', 'completedAt', 'discoveryType'])
+        && data.keys().hasOnly(['questname', 'completedAt', 'discoveryType'])
+        && data.questname in ['Leaf Detective', 'Sound Scout']
+        && data.completedAt == request.time
+        && data.discoveryType == 'drawing';
+    }
+
+    function validPet(petId, data) {
+      return petId in ['babyduck', 'femaleduck', 'maleduck', 'llama', 'dog']
+        && data.keys().hasAll(['petName', 'petType', 'adoptedAt'])
+        && data.keys().hasOnly(['petName', 'petType', 'adoptedAt'])
+        && data.petType == petId
+        && (
+          (petId == 'babyduck' && data.petName == 'Baby Duck')
+          || (petId == 'femaleduck' && data.petName == 'Female Duck')
+          || (petId == 'maleduck' && data.petName == 'Male Duck')
+          || (petId == 'llama' && data.petName == 'Llama')
+          || (petId == 'dog' && data.petName == 'Dog')
+        )
+        && data.adoptedAt == request.time;
+    }
+
     match /users/{userId} {
-      allow read, create, update: if request.auth != null && request.auth.uid == userId;
+      allow read: if signedInAs(userId);
+      allow create: if signedInAs(userId) && validProfile(request.resource.data);
+      allow update: if signedInAs(userId)
+        && request.resource.data.keys().hasOnly([
+          'username', 'email', 'avatar', 'petCount', 'coins', 'createdAt', 'lastUpdated'
+        ])
+        && request.resource.data.keys().hasAll([
+          'username', 'email', 'avatar', 'petCount', 'coins', 'createdAt', 'lastUpdated'
+        ])
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.lastUpdated == request.time
+        && (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatar', 'lastUpdated'])
+            && validAvatar(request.resource.data.avatar)
+          )
+          ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins', 'lastUpdated'])
+            && request.resource.data.coins == resource.data.coins + 20
+            && request.resource.data.petCount == resource.data.petCount
+          )
+          ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins', 'petCount', 'lastUpdated'])
+            && request.resource.data.coins == resource.data.coins - 30
+            && request.resource.data.petCount == resource.data.petCount + 1
+          )
+        );
       allow delete: if false;
 
       match /completed_quests/{questId} {
-        allow read, create: if request.auth != null && request.auth.uid == userId;
+        allow read: if signedInAs(userId);
+        allow create: if signedInAs(userId) && validQuest(request.resource.data);
         allow update, delete: if false;
       }
 
       match /pets/{petId} {
-        allow read, create: if request.auth != null && request.auth.uid == userId;
+        allow read: if signedInAs(userId);
+        allow create: if signedInAs(userId)
+          && validPet(petId, request.resource.data)
+          && !exists(/databases/$(database)/documents/users/$(userId)/pets/$(petId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.coins
+            == get(/databases/$(database)/documents/users/$(userId)).data.coins - 30
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.petCount
+            == get(/databases/$(database)/documents/users/$(userId)).data.petCount + 1;
         allow update, delete: if false;
       }
     }
