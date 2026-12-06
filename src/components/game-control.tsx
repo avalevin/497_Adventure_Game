@@ -1,11 +1,14 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+
+export type ControlRect = { x: number; y: number; width: number; height: number };
 
 type RegisteredControl = {
   id: string;
   label: string;
   activate: () => void;
   isDisabled: () => boolean;
+  measure: () => Promise<ControlRect | null>;
 };
 
 export type GameControlsContextValue = {
@@ -29,6 +32,7 @@ export function GameControlPressable({ controlId, onPress, disabled, style, focu
   const unregisterControl = controls?.unregisterControl;
   const onPressRef = useRef(onPress);
   const disabledRef = useRef(Boolean(disabled));
+  const viewRef = useRef<View>(null);
 
   useEffect(() => {
     onPressRef.current = onPress;
@@ -42,6 +46,11 @@ export function GameControlPressable({ controlId, onPress, disabled, style, focu
       label: props.accessibilityLabel || controlId,
       activate: () => { if (!disabledRef.current) onPressRef.current(); },
       isDisabled: () => disabledRef.current,
+      measure: () => new Promise<ControlRect | null>((resolve) => {
+        const node = viewRef.current;
+        if (!node) return resolve(null);
+        node.measureInWindow((x, y, width, height) => resolve(width || height ? { x, y, width, height } : null));
+      }),
     });
     return () => unregisterControl?.(controlId);
   }, [controlId, registerControl, unregisterControl, props.accessibilityLabel]);
@@ -50,6 +59,7 @@ export function GameControlPressable({ controlId, onPress, disabled, style, focu
   return (
     <Pressable
       {...props}
+      ref={viewRef}
       disabled={disabled}
       onPress={onPress}
       style={[style, focused && styles.focused, focused && focusedStyle]}

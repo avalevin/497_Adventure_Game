@@ -44,18 +44,43 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
     setFocusedControlId((current) => current === id ? null : current);
   }, []);
 
-  const moveControlFocus = (direction: 'up' | 'down' | 'left' | 'right') => {
+  const moveControlFocus = async (direction: 'up' | 'down' | 'left' | 'right') => {
     const available = controls.filter((control) => !control.isDisabled());
     if (!available.length) {
       setFocusedControlId(null);
       return;
     }
-    const currentIndex = available.findIndex((control) => control.id === focusedControlId);
-    const backwards = direction === 'up' || direction === 'left';
-    const nextIndex = currentIndex === -1
-      ? (backwards ? available.length - 1 : 0)
-      : (currentIndex + (backwards ? -1 : 1) + available.length) % available.length;
-    setFocusedControlId(available[nextIndex].id);
+    const current = available.find((control) => control.id === focusedControlId);
+    if (!current) {
+      setFocusedControlId(available[0].id);
+      return;
+    }
+
+    // find where every button is on screen, then pick the closest one in the pressed direction
+    const rects = await Promise.all(available.map((control) => control.measure()));
+    const from = rects[available.indexOf(current)];
+    if (!from) return;
+    const fromX = from.x + from.width / 2;
+    const fromY = from.y + from.height / 2;
+
+    let bestId: string | null = null;
+    let bestScore = Infinity;
+    available.forEach((control, i) => {
+      const rect = rects[i];
+      if (!rect || control.id === current.id) return;
+      const dx = rect.x + rect.width / 2 - fromX;
+      const dy = rect.y + rect.height / 2 - fromY;
+      const along = direction === 'up' ? -dy : direction === 'down' ? dy : direction === 'left' ? -dx : dx;
+      const across = direction === 'up' || direction === 'down' ? Math.abs(dx) : Math.abs(dy);
+      if (along <= 1) return; // not in that direction
+      const score = along + across * 2; // prefer buttons straight ahead over ones off to the side
+      if (score < bestScore) {
+        bestScore = score;
+        bestId = control.id;
+      }
+    });
+
+    if (bestId) setFocusedControlId(bestId);
   };
 
   const activateFocusedControl = () => {
@@ -64,7 +89,7 @@ export default function GameFrame({ children, activeTab, footer }: GameFrameProp
   };
 
   const moveSelection = (direction: 'up' | 'down' | 'left' | 'right') => {
-    moveControlFocus(direction);
+    void moveControlFocus(direction);
   };
 
   const controlsContext: GameControlsContextValue = { focusedControlId, registerControl, unregisterControl };
