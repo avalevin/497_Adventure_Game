@@ -47,20 +47,31 @@ export default function Index() {
           </GameControlPressable>
         ) : (
           <View style={styles.petContent}>
-            <View >
-              <Image source={avatarImages[profile?.avatar || 'avatar3s.png'] || avatarImages['avatar3s.png']} style={styles.avatarImage} resizeMode="contain" accessibilityLabel={`${profile?.username || 'Adventurer'} avatar`} />
-            </View>
+            <GameControlPressable
+              controlId="home:avatar"
+              accessibilityRole="button"
+              accessibilityLabel={`${profile?.username || 'Adventurer'} avatar, open ME`}
+              onPress={() => router.navigate('/me')}
+              style={styles.avatarButton}
+              focusedStyle={styles.focusedCharacter}
+            >
+              <Image source={avatarImages[profile?.avatar || 'avatar3s.png'] || avatarImages['avatar3s.png']} style={styles.avatarImage} resizeMode="contain" />
+            </GameControlPressable>
             {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
             {!loading && !orderedPets.length && !error && <Text style={styles.message}>Complete a quest to meet your first companion!</Text>}
             {orderedPets.map((pet) => {
               return (
-                <Image
+                <GameControlPressable
                   key={pet.id}
-                  source={petImages[pet.petType]}
+                  controlId={`home:pet:${pet.petType}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${pet.petName}, open Pets`}
+                  onPress={() => router.navigate('/pets')}
                   style={[styles.petImage, petPositions[pet.petType]]}
-                  resizeMode="contain"
-                  accessibilityLabel={pet.petName}
-                />
+                  focusedStyle={styles.focusedCharacter}
+                >
+                  <Image source={petImages[pet.petType]} style={styles.petImage} resizeMode="contain" />
+                </GameControlPressable>
               );
             })}
           </View>
@@ -79,7 +90,9 @@ const styles = StyleSheet.create({
   loadingMessage: { alignSelf: 'center', marginTop: 30, color: '#fff', fontSize: 12, fontWeight: '700', textShadowColor: '#17341e', textShadowRadius: 4 },
   petContent: { width: '100%', minHeight: 440, position: 'relative' },
   // avatarBadge: { position: 'absolute', zIndex: 5, elevation: 5, top: 7, left: 7, maxWidth: 150, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 5, paddingVertical: 3, borderRadius: 23, backgroundColor: '#ffffffdc' },
-  avatarImage: { width: 100, height: 100 , top: 250, left: 150},
+  avatarButton: { width: 100, height: 100, top: 250, left: 150 },
+  avatarImage: { width: 100, height: 100 },
+  focusedCharacter: { borderWidth: 0, transform: [{ scale: 1.2 }] },
   message: { position: 'absolute', top: 28, alignSelf: 'center', color: '#fff', fontSize: 12, fontWeight: '700', textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
   error: { position: 'absolute', top: 5, alignSelf: 'center', color: '#fff', fontSize: 10, textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
   petImage: { width: 72, height: 72 },
