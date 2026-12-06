@@ -299,14 +299,15 @@ export default function QuestsScreen() {
                     {photoUri ? (
                       <Image source={{ uri: photoUri }} style={styles.capturedPhoto} resizeMode="cover" accessibilityLabel="Photo of your discovery" />
                     ) : cameraPermission?.granted ? (
-                      <CameraView ref={cameraRef} style={styles.cameraPreview} facing="back" />
-                    ) : (
+                      <View style={styles.cameraPreview}>
+                        <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
+                      </View>                    ) : (
                       <View style={styles.permissionPanel}>
                         <Text style={styles.permissionText}>Allow camera access to take a photo.</Text>
                         <GameControlPressable controlId="quests:camera-permission" accessibilityRole="button" accessibilityLabel="Allow camera access" onPress={() => { void requestCameraPermission(); }} style={styles.smallActionButton}><Text style={styles.actionLabel}>ALLOW CAMERA</Text></GameControlPressable>
                       </View>
                     )}
-                    {!!cameraPermission?.granted && <GameControlPressable controlId="quests:take-photo" accessibilityRole="button" accessibilityLabel="Take photo" onPress={() => { void takePhoto(); }} style={styles.smallActionButton}><Text style={styles.actionLabel}>{photoUri ? 'TAKE ANOTHER' : 'TAKE PHOTO'}</Text></GameControlPressable>}
+                    {!!cameraPermission?.granted && <GameControlPressable controlId="quests:take-photo" accessibilityRole="button" accessibilityLabel="Take photo" onPress={() => { if (photoUri) setPhotoUri(null); else void takePhoto(); }} style={styles.smallActionButton}><Text style={styles.actionLabel}>{photoUri ? 'TAKE ANOTHER' : 'TAKE PHOTO'}</Text></GameControlPressable>}
                   </View>
                 )}
                 {responseMode === 'text' && <TextInput accessibilityLabel="Write about your discovery" multiline maxLength={1000} value={textResponse} onChangeText={setTextResponse} placeholder="What did you notice?" textAlignVertical="top" style={styles.responseInput} />}
@@ -390,8 +391,8 @@ const styles = StyleSheet.create({
   modeLabel: { color: INK, fontSize: 8, fontWeight: '900' },
   selectedModeLabel: { color: '#fff' },
   cameraPanel: { width: '100%', marginTop: 10 },
-  cameraPreview: { width: '100%', height: 250, overflow: 'hidden', borderRadius: 9, backgroundColor: '#222' },
-  capturedPhoto: { width: '100%', height: 250, borderRadius: 9, backgroundColor: '#eee' },
+  cameraPreview: { width: '100%', height: 400, overflow: 'hidden', borderWidth: 2, borderColor: '#d4d4d4', borderRadius: 9, backgroundColor: '#222' },
+  capturedPhoto: { width: '100%', height: 400, borderWidth: 2, borderColor: '#d4d4d4', borderRadius: 9, backgroundColor: '#eee' },
   permissionPanel: { minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: 9, padding: 12, borderRadius: 9, backgroundColor: '#fff' },
   permissionText: { color: '#555', fontSize: 10, textAlign: 'center' },
   smallActionButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center', marginTop: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#478978' },
