@@ -46,10 +46,17 @@ export default function Index() {
         {loading ? (
           <Text style={styles.loadingMessage}>Loading your adventure…</Text>
         ) : !user ? (
-          <GameControlPressable controlId="home:begin" accessibilityRole="button" accessibilityLabel="Begin and log in" style={styles.startPrompt} onPress={() => router.navigate('/login')}>
-            <Text style={styles.playIcon}>▶️</Text>
-            <Text style={styles.startPromptText}>PRESS BEGIN TO START</Text>
-          </GameControlPressable>
+            
+
+              <GameControlPressable
+              controlId="home:begin" accessibilityRole="button" accessibilityLabel="Begin and log in"
+              onPress={() => router.navigate('/login')}
+              style={[styles.actionButton]}
+              >
+                 <Text>
+                <Text style={styles.startPromptText}>PRESS HERE TO START</Text>
+              </Text>
+            </GameControlPressable>
         ) : (
           <View style={styles.petContent}>
             <GameControlPressable
@@ -101,4 +108,6 @@ const styles = StyleSheet.create({
   message: { position: 'absolute', top: 28, alignSelf: 'center', color: '#fff', fontSize: 12, fontWeight: '700', textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
   error: { position: 'absolute', top: 5, alignSelf: 'center', color: '#fff', fontSize: 10, textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
   petImage: { width: 72, height: 72 },
+  modeButton: { flex: 1, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderColor: '#d4d4d4', borderRadius: 8, backgroundColor: '#fff' },
+  actionButton: { width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 300, paddingHorizontal: 8, borderRadius: 9, backgroundColor: '#fff' },
 });
