@@ -74,7 +74,6 @@ service cloud.firestore {
           'username', 'email', 'avatar', 'petCount', 'coins', 'createdAt', 'lastUpdated'
         ])
         && request.resource.data.email == resource.data.email
-        && request.resource.data.username == resource.data.username
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.lastUpdated == request.time
         && (
@@ -93,6 +92,13 @@ service cloud.firestore {
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins', 'petCount', 'lastUpdated'])
             && request.resource.data.coins == resource.data.coins - 30
             && request.resource.data.petCount == resource.data.petCount + 1
+          )
+          ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username', 'lastUpdated'])
+            && request.resource.data.username is string
+            && request.resource.data.username.size() > 0
+            && request.resource.data.username.size() <= 40
           )
         );
       allow delete: if false;

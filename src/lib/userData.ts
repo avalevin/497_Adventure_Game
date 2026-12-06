@@ -131,3 +131,11 @@ export async function getCompletedQuestNames(uid: string): Promise<string[]> {
   const snapshot = await getDocs(collection(db, 'users', uid, 'completed_quests'));
   return snapshot.docs.map((questDoc) => String(questDoc.data().questname));
 }
+
+// change the player's display name
+export async function updateUsername(uid: string, username: string) {
+  const trimmed = username.trim();
+  if (!trimmed) throw new Error('Name can’t be empty.');
+  if (trimmed.length > 40) throw new Error('Name must be 40 characters or less.');
+  await setDoc(doc(db, 'users', uid), { username: trimmed, lastUpdated: serverTimestamp() }, { merge: true });
+}
