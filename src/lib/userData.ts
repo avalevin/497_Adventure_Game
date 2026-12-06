@@ -50,15 +50,21 @@ export async function ensureUserProfile(user: User, username?: string) {
     return;
   }
 
-  await setDoc(userRef, {
-    username: username?.trim() || user.displayName || user.email?.split('@')[0] || 'Adventurer',
-    email: user.email || '',
-    avatar: 'avatar3s.png',
-    petCount: 0,
-    coins: 0,
-    createdAt: serverTimestamp(),
-    lastUpdated: serverTimestamp(),
-  });
+  try {
+    await setDoc(userRef, {
+      username: username?.trim() || user.displayName || user.email?.split('@')[0] || 'Adventurer',
+      email: user.email || '',
+      avatar: 'avatar3s.png',
+      petCount: 0,
+      coins: 0,
+      createdAt: serverTimestamp(),
+      lastUpdated: serverTimestamp(),
+    });
+  } catch (createError) {
+    // another part of the app may have just created the profile at the same time
+    const retry = await getDoc(userRef);
+    if (!retry.exists()) throw createError;
+  }
 }
 
 export async function updateUserAvatar(uid: string, avatar: string) {

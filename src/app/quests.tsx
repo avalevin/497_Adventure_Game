@@ -99,7 +99,8 @@ export default function QuestsScreen() {
       );
       setCoinBalance(reward.coinBalance);
       setStage('complete');
-    } catch {
+    } catch(saveError) {
+      console.error('Quest save failed:', saveError);
       setError('Could not save your quest. Check your connection and try again.');
     } finally {
       setSaving(false);
@@ -130,6 +131,23 @@ export default function QuestsScreen() {
     setStage('choose');
   };
 
+  const hasResponse = responseMode === 'drawing' ? hasDrawing : responseMode === 'camera' ? Boolean(photoUri) : Boolean(textResponse.trim());
+  const missingResponseMessage = responseMode === 'drawing'
+    ? 'Draw what you noticed before completing your quest.'
+    : responseMode === 'camera'
+      ? 'Take a photo before completing your quest.'
+      : 'Write what you noticed before completing your quest.';
+
+  const cancelQuest = () => {
+    setStartedAt(null);
+    setSecondsLeft(QUEST_DURATION_SECONDS);
+    setHasDrawing(false);
+    setTextResponse('');
+    setPhotoUri(null);
+    setResponseMode('drawing');
+    setError('');
+    setStage('choose');
+  };
   const formattedTime = `${Math.floor(secondsLeft / 60).toString().padStart(2, '0')}:${(secondsLeft % 60).toString().padStart(2, '0')}`;
 
   return (
@@ -239,19 +257,27 @@ export default function QuestsScreen() {
                 {responseMode === 'text' && <TextInput accessibilityLabel="Write about your discovery" multiline maxLength={1000} value={textResponse} onChangeText={setTextResponse} placeholder="What did you notice?" textAlignVertical="top" style={styles.responseInput} />}
               </>
             )}
-            {stage === 'respond' ? (
-              <GameControlPressable
-                controlId="quests:submit-response"
-                accessibilityRole="button"
-                accessibilityLabel="Save response and complete quest"
-                accessibilityState={{ disabled: !(responseMode === 'drawing' ? hasDrawing : responseMode === 'camera' ? photoUri : textResponse.trim()) || saving }}
-                disabled={!(responseMode === 'drawing' ? hasDrawing : responseMode === 'camera' ? photoUri : textResponse.trim()) || saving}
-                onPress={submitResponse}
-                style={[styles.actionButton, (!(responseMode === 'drawing' ? hasDrawing : responseMode === 'camera' ? photoUri : textResponse.trim()) || saving) && styles.disabledButton]}
-              >
-                <Text style={styles.actionLabel}>{saving ? 'SAVING QUEST…' : 'COMPLETE QUEST'}</Text>
-                <Ionicons name={saving ? 'hourglass-outline' : 'checkmark'} size={18} color="#fff" />
-              </GameControlPressable>
+              {stage === 'respond' ? (
+              <>
+                <GameControlPressable
+                  controlId="quests:submit-response"
+                  accessibilityRole="button"
+                  accessibilityLabel="Save response and complete quest"
+                  accessibilityState={{ disabled: !hasResponse || saving }}
+                  disabled={!hasResponse || saving}
+                  onPress={submitResponse}
+                  style={[styles.actionButton, (!hasResponse || saving) && styles.disabledButton]}
+                >
+                  <Text style={styles.actionLabel}>{saving ? 'SAVING QUEST…' : 'COMPLETE QUEST'}</Text>
+                  <Ionicons name={saving ? 'hourglass-outline' : 'checkmark'} size={18} color="#fff" />
+                </GameControlPressable>
+                {!hasResponse && (
+                  <Text style={[styles.timerHint, styles.textBackground]}>{missingResponseMessage}</Text>
+                )}
+                <GameControlPressable controlId="quests:cancel" accessibilityRole="button" accessibilityLabel="Cancel quest" onPress={cancelQuest} style={styles.smallActionButton}>
+                  <Text style={styles.actionLabel}>CANCEL QUEST</Text>
+                </GameControlPressable>
+              </>
             ) : (
               <>
                 <View style={styles.coinReward}>
