@@ -34,10 +34,7 @@ export default function MeScreen() {
     setAvatarOverride(nextAvatarId);
     setSaved(false);
     setSaveError('');
-    if (!user) {
-      setSaveError('Log in to save your avatar.');
-      return;
-    }
+    if (!user) return;
     try {
       await updateUserAvatar(user.uid, nextAvatarId);
       setSaved(true);
@@ -84,7 +81,9 @@ export default function MeScreen() {
         </View>
 
         {!!(saveError || dataError) && <Text accessibilityLiveRegion="polite" style={styles.error}>{saveError || dataError}</Text>}
-        <Text style={styles.helperText}>{saved ? 'Avatar saved to your account.' : 'Avatar changes save automatically.'}</Text>
+        <Text style={styles.helperText}>
+          {!user ? 'Log in to save your avatar.' : saved ? 'Avatar saved to your account.' : 'Avatar changes save automatically.'}
+        </Text>
       </ScrollView>
     </GameFrame>
   );
@@ -100,8 +99,7 @@ const styles = StyleSheet.create({
   avatarHat: { position: 'absolute', top: 23, width: 83, height: 20, borderWidth: 2, borderColor: INK, borderRadius: 7, backgroundColor: '#84DCC6' },
   playerTag: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8 },
   playerName: { color: INK, fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
-  error: { marginTop: 8, color: '#9b3e36', fontSize: 9, textAlign: 'center' },
-  level: { marginLeft: 3, color: '#777', fontSize: 9, fontWeight: '800' },
+  error: { marginTop: 8, color: '#9b3e36', fontSize: 11, fontWeight: '700', textAlign: 'center', backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, overflow: 'hidden' },  level: { marginLeft: 3, color: '#777', fontSize: 9, fontWeight: '800' },
   customizePanel: { width: '100%', marginTop: 12, paddingHorizontal: 5, paddingVertical: 8, borderRadius: 10, backgroundColor: '#fff' },
   sectionTitle: { marginBottom: 5, color: '#777', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   optionRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -119,7 +117,6 @@ const styles = StyleSheet.create({
   capStatus: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 8, backgroundColor: '#d8d8d8' },
   capUnlocked: { backgroundColor: '#b9d6cd' },
   capStatusText: { color: INK, fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
-  helperText: { marginTop: 7, color: '#888', fontSize: 8, textAlign: 'center' },
-  textBackground: { backgroundColor: '#fff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, overflow: 'hidden' },
+  helperText: { marginTop: 8, color: INK, fontSize: 11, fontWeight: '700', textAlign: 'center', backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, overflow: 'hidden' },  textBackground: { backgroundColor: '#fff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, overflow: 'hidden' },
 
 });
