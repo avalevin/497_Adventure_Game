@@ -11,7 +11,10 @@ const petImages: Record<PetType, number> = {
   maleduck: require('../assets/maleduck.png'),
   llama: require('../assets/llama.png'),
   dog: require('../assets/dog.png'),
+  alligator: require('../assets/alligator.png'),
+  bumblebee: require('../assets/bumblebee.png'),
 };
+
 const avatarImages: Record<string, number> = {
   'avatar1s.png': require('../assets/avatar1s.png'),
   'avatar2s.png': require('../assets/avatar2s.png'),
@@ -28,6 +31,8 @@ const petPositions: Record<PetType, { top: number; left: `${number}%` }> = {
   maleduck: { top: 20, left: '20%' },
   llama: { top: 10, left: '12%' },
   dog: { top: -50, left: '70%' },
+  alligator: { top: 0, left: '40%' },
+  bumblebee: { top: -200, left: '55%' },
 };
 
 export default function Index() {

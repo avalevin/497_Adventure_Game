@@ -1,6 +1,7 @@
-import { collection, doc, getDoc, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from '../../firebase';
+
 
 export type DiscoveryType = 'picture' | 'drawing' | 'recording' | 'camera' | 'text';
 export type PetType = 'babyduck' | 'femaleduck' | 'maleduck' | 'llama' | 'dog' | 'alligator' | 'bumblebee';
@@ -124,4 +125,9 @@ export async function adoptPetWithCoins(uid: string, petType: PetType) {
     });
     return coins - PET_ADOPTION_COST;
   });
+}
+// names of every quest this player has already finished
+export async function getCompletedQuestNames(uid: string): Promise<string[]> {
+  const snapshot = await getDocs(collection(db, 'users', uid, 'completed_quests'));
+  return snapshot.docs.map((questDoc) => String(questDoc.data().questname));
 }

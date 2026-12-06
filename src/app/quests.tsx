@@ -7,10 +7,20 @@ import GameFrame from '../components/frame';
 import { DrawingCanvas } from '../components/drawing-canvas';
 import { GameControlPressable } from '../components/game-control';
 import { useUserData } from '../hooks/useUserData';
-import { completeQuestForUser, COINS_PER_QUEST } from '../lib/userData';
+import { completeQuestForUser, COINS_PER_QUEST, getCompletedQuestNames } from '../lib/userData';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const INK = '#343434';
 const QUEST_DURATION_SECONDS = 15 * 60;
+const VISIBLE_QUESTS_KEY = 'quests:visible';
+
+// pick random quests, skipping any ids in exclude
+const pickQuestIds = (count: number, exclude: string[] = []) =>
+  quests
+    .filter((item) => !exclude.includes(item.id))
+    .sort(() => Math.random() - 0.5)
+    .slice(0, count)
+    .map((item) => item.id);
 
 const quests = [
   { id: 'leaves', title: 'Leaf Detective', prompt: 'Find three leaves that look different.', icon: 'leaf' as const, color: '#719875', instruction: 'Look closely at three different leaves. Notice their shapes, edges, and patterns.' },
@@ -41,8 +51,44 @@ type ResponseMode = 'drawing' | 'camera' | 'text';
 export default function QuestsScreen() {
   const router = useRouter();
   const { user, loading: userLoading, error: userError } = useUserData();
-  const [selectedQuestId, setSelectedQuestId] = useState(quests[0].id);
-  const [visibleQuestIds, setVisibleQuestIds] = useState(quests.slice(0, 4).map((item) => item.id));
+    const [selectedQuestId, setSelectedQuestId] = useState(quests[0].id);
+  const [visibleQuestIds, setVisibleQuestIds] = useState<string[]>([]);
+  const [completedQuestIds, setCompletedQuestIds] = useState<string[]>([]);
+
+  // load this player's quests: keep their saved 4, drop finished ones, fill the gaps randomly
+  useEffect(() => {
+    if (!user) {
+      const ids = pickQuestIds(4);
+      setVisibleQuestIds(ids);
+      setSelectedQuestId(ids[0] ?? quests[0].id);
+      return undefined;
+    }
+    const storageKey = `${VISIBLE_QUESTS_KEY}:${user.uid}`;
+    let cancelled = false;
+
+    (async () => {
+      let completed: string[] = [];
+      try {
+        const names = await getCompletedQuestNames(user.uid);
+        completed = quests.filter((item) => names.includes(item.title)).map((item) => item.id);
+      } catch { /* couldn't load, treat as none done */ }
+
+      let saved: string[] = [];
+      try {
+        saved = JSON.parse((await AsyncStorage.getItem(storageKey)) || '[]');
+      } catch { /* nothing saved yet */ }
+
+      const kept = saved.filter((id) => quests.some((item) => item.id === id) && !completed.includes(id)).slice(0, 4);
+      const ids = [...kept, ...pickQuestIds(4 - kept.length, [...completed, ...kept])];
+      if (cancelled) return;
+      setCompletedQuestIds(completed);
+      setVisibleQuestIds(ids);
+      setSelectedQuestId(ids[0] ?? quests[0].id);
+      void AsyncStorage.setItem(storageKey, JSON.stringify(ids));
+    })();
+
+    return () => { cancelled = true; };
+  }, [user?.uid]);
   const [newQuestId, setNewQuestId] = useState<string | null>(null);
   const [stage, setStage] = useState<QuestStage>('choose');
   const [responseMode, setResponseMode] = useState<ResponseMode>('drawing');
@@ -85,6 +131,18 @@ export default function QuestsScreen() {
 
   const beginResponse = () => setStage('respond');
 
+    // mark the finished quest as done for good and replace it with a new one
+  const replaceCompletedQuest = () => {
+    const done = [...completedQuestIds, selectedQuestId];
+    const remaining = visibleQuestIds.filter((id) => id !== selectedQuestId);
+    const nextId = pickQuestIds(1, [...done, ...remaining])[0];
+    const nextIds = nextId ? [...remaining, nextId] : remaining;
+    setCompletedQuestIds(done);
+    setVisibleQuestIds(nextIds);
+    setNewQuestId(nextId ?? null);
+    if (user) void AsyncStorage.setItem(`${VISIBLE_QUESTS_KEY}:${user.uid}`, JSON.stringify(nextIds));
+  };
+
   const submitResponse = async () => {
     const canSubmit = responseMode === 'drawing' ? hasDrawing : responseMode === 'camera' ? Boolean(photoUri) : Boolean(textResponse.trim());
     if (!user || !canSubmit || saving) return;
@@ -99,6 +157,7 @@ export default function QuestsScreen() {
       );
       setCoinBalance(reward.coinBalance);
       setStage('complete');
+      replaceCompletedQuest();
     } catch(saveError) {
       console.error('Quest save failed:', saveError);
       setError('Could not save your quest. Check your connection and try again.');
@@ -113,13 +172,7 @@ export default function QuestsScreen() {
   };
 
   const startAnotherQuest = () => {
-    const nextId = quests.find((item) => !visibleQuestIds.includes(item.id))?.id;
-    setVisibleQuestIds((current) => {
-      const remaining = current.filter((id) => id !== selectedQuestId);
-      return nextId ? [...remaining, nextId] : remaining;
-    });
-    setNewQuestId(nextId ?? null);
-    setSelectedQuestId(visibleQuestIds.find((id) => id !== selectedQuestId) ?? nextId ?? quests[0].id);
+    setSelectedQuestId(visibleQuestIds[0] ?? quests[0].id);
     setStartedAt(null);
     setSecondsLeft(QUEST_DURATION_SECONDS);
     setHasDrawing(false);
@@ -157,6 +210,9 @@ export default function QuestsScreen() {
           <>
             <Text style={[styles.gameTitle, styles.textBackground]}>PICK A QUEST</Text>
             <Text style={[styles.intro, styles.textBackground]}>Choose one of the outdoor tasks to explore.</Text>
+            {completedQuestIds.length >= quests.length && (
+              <Text style={[styles.intro, styles.textBackground]}>You finished every quest! More adventures coming soon.</Text>
+            )}
             <View style={styles.questList}>
               {visibleQuests.map((item) => {
                 const selected = selectedQuestId === item.id;
@@ -184,10 +240,9 @@ export default function QuestsScreen() {
               controlId="quests:start"
               accessibilityRole="button"
               accessibilityLabel="Start the 15 minute quest"
-              disabled={userLoading}
+              disabled={userLoading || !visibleQuests.length}
               onPress={startQuest}
-              style={[styles.actionButton, userLoading && styles.disabledButton]}
-            >
+              style={[styles.actionButton, (userLoading || !visibleQuests.length) && styles.disabledButton]}            >
               <Text style={styles.actionLabel}>START 15-MINUTE QUEST</Text>
               <Ionicons name="arrow-forward" size={18} color="#fff" />
             </GameControlPressable>

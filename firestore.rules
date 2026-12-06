@@ -37,8 +37,8 @@ service cloud.firestore {
         && data.questname in [
           'Leaf Detective', 'Sound Scout', 'Cloud Collector', 'Tiny Trailblazer',
           'Color Hunt', 'Bug Observer', 'Nature Pattern Finder', 'Sky Watcher',
-          'Rock Researcher', 'Flower Explorer', 'Bird Spotter', 'Weather Watch',
-          'Tree Tracker', 'Shape Safari', 'Outdoor Artist', 'Seed Seeker',
+          'Rock Researcher', 'Flower Explorer', 'Bird Spotter', 'Stick Finder',
+          'Tree Tracker', 'Underground', 'Outdoor Artist', 'Seed Seeker',
           'Water Wonder', 'Texture Tracker', 'Nature Storyteller', 'Moon Mapper'
         ]
         && data.completedAt == request.time
@@ -47,7 +47,7 @@ service cloud.firestore {
     }
 
     function validPet(petId, data) {
-      return petId in ['babyduck', 'femaleduck', 'maleduck', 'llama', 'dog']
+      return petId in ['babyduck', 'femaleduck', 'maleduck', 'llama', 'dog', 'alligator', 'bumblebee']
         && data.keys().hasAll(['petName', 'petType', 'adoptedAt'])
         && data.keys().hasOnly(['petName', 'petType', 'adoptedAt'])
         && data.petType == petId
@@ -57,6 +57,8 @@ service cloud.firestore {
           || (petId == 'maleduck' && data.petName == 'Male Duck')
           || (petId == 'llama' && data.petName == 'Llama')
           || (petId == 'dog' && data.petName == 'Dog')
+          || (petId == 'alligator' && data.petName == 'Alligator')
+          || (petId == 'bumblebee' && data.petName == 'Bumblebee')
         )
         && data.adoptedAt == request.time;
     }
