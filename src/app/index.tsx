@@ -39,6 +39,7 @@ export default function Index() {
   const router = useRouter();
   const { user, profile, pets, loading, error } = useUserData();
   const orderedPets = [...pets].sort((a, b) => PET_CATALOG.findIndex((pet) => pet.petType === a.petType) - PET_CATALOG.findIndex((pet) => pet.petType === b.petType));
+  const explorerCapUnlocked = pets.length >= 4;
 
   return (
     <GameFrame activeTab="HOME">
@@ -62,12 +63,13 @@ export default function Index() {
             <GameControlPressable
               controlId="home:avatar"
               accessibilityRole="button"
-              accessibilityLabel={`${profile?.username || 'Adventurer'} avatar, open ME`}
+              accessibilityLabel={`${profile?.username || 'Adventurer'} avatar${explorerCapUnlocked ? ', wearing explorer cap' : ''}, open ME`}
               onPress={() => router.navigate('/me')}
               style={styles.avatarButton}
               focusedStyle={styles.focusedCharacter}
             >
               <Image source={avatarImages[profile?.avatar || 'avatar3s.png'] || avatarImages['avatar3s.png']} style={styles.avatarImage} resizeMode="contain" />
+              {explorerCapUnlocked && <View style={styles.avatarHat} pointerEvents="none" accessibilityLabel="Explorer cap" />}
             </GameControlPressable>
             {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
             {!loading && !orderedPets.length && !error && <Text style={styles.message}>Complete a quest to meet your first companion!</Text>}
@@ -104,6 +106,7 @@ const styles = StyleSheet.create({
   // avatarBadge: { position: 'absolute', zIndex: 5, elevation: 5, top: 7, left: 7, maxWidth: 150, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 5, paddingVertical: 3, borderRadius: 23, backgroundColor: '#ffffffdc' },
   avatarButton: { width: 100, height: 100, top: 250, left: 150 },
   avatarImage: { width: 100, height: 100 },
+  avatarHat: { position: 'absolute', top: 13, alignSelf: 'center', width: 50, height: 12, borderWidth: 1, borderColor: '#343434', borderRadius: 5, backgroundColor: '#84DCC6' },
   focusedCharacter: { borderWidth: 0, transform: [{ scale: 1.2 }] },
   message: { position: 'absolute', top: 28, alignSelf: 'center', color: '#fff', fontSize: 12, fontWeight: '700', textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
   error: { position: 'absolute', top: 5, alignSelf: 'center', color: '#fff', fontSize: 10, textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
