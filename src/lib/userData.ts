@@ -4,7 +4,7 @@ import { db } from '../../firebase';
 
 
 export type DiscoveryType = 'picture' | 'drawing' | 'recording' | 'camera' | 'text';
-export type PetType = 'babyduck' | 'femaleduck' | 'maleduck' | 'llama' | 'dog' | 'alligator' | 'bumblebee';
+export type PetType = 'babyduck' | 'femaleduck' | 'maleduck' | 'llama' | 'dog' | 'alligator' | 'bumblebee' | 'snail' | 'bird';
 export type ExplorerCapColor = 'teal' | 'yellow' | 'red' | 'none';
 export const PET_ADOPTION_COST = 30;
 
@@ -33,6 +33,8 @@ export const PET_CATALOG: { petType: PetType; petName: string; image: number }[]
   { petType: 'dog', petName: 'Dog', image: require('../assets/dog.png') },
   { petType: 'alligator', petName: 'Alligator', image: require('../assets/alligator.png') },
   { petType: 'bumblebee', petName: 'Bumblebee', image: require('../assets/bumblebee.png') },
+  { petType: 'snail', petName: 'Snail', image: require('../assets/snail.png') },
+  { petType: 'bird', petName: 'Bird', image: require('../assets/bird.png') },
 
 ];
 

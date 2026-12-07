@@ -13,6 +13,8 @@ const petImages: Record<PetType, number> = {
   dog: require('../assets/dog.png'),
   alligator: require('../assets/alligator.png'),
   bumblebee: require('../assets/bumblebee.png'),
+  snail: require('../assets/snail.png'),
+  bird: require('../assets/bird.png'),
 };
 
 const avatarImages: Record<string, number> = {
@@ -45,6 +47,8 @@ const petPositions: Record<PetType, { top: `${number}%`; left: `${number}%` }> =
   dog: { top: '77%', left: '42%' },
   alligator: { top: '60%', left: '68%' },
   bumblebee: { top: '5%', left: '50%' },
+  snail: { top: '84%', left: '6%' },
+  bird: { top: '14%', left: '17%' },
 };
 
 export default function Index() {
@@ -88,7 +92,7 @@ export default function Index() {
             {!loading && !orderedPets.length && !error && <Text style={styles.message}>Complete a quest to meet your first companion!</Text>}
             {orderedPets.map((pet) => {
               const isLargePet = pet.petType === 'llama' || pet.petType === 'alligator';
-              const isSmallPet = pet.petType === 'babyduck' || pet.petType === 'femaleduck' || pet.petType === 'maleduck';
+              const isSmallPet = pet.petType === 'babyduck' || pet.petType === 'femaleduck' || pet.petType === 'maleduck' || pet.petType === 'snail' || pet.petType === 'bird';
               const isBumblebee = pet.petType === 'bumblebee';
               return (
                 <GameControlPressable

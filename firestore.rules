@@ -55,7 +55,7 @@ service cloud.firestore {
     }
 
     function validPet(petId, data) {
-      return petId in ['babyduck', 'femaleduck', 'maleduck', 'llama', 'dog', 'alligator', 'bumblebee']
+      return petId in ['babyduck', 'femaleduck', 'maleduck', 'llama', 'dog', 'alligator', 'bumblebee', 'snail', 'bird']
         && data.keys().hasAll(['petName', 'petType', 'adoptedAt'])
         && data.keys().hasOnly(['petName', 'petType', 'adoptedAt'])
         && data.petType == petId
@@ -67,6 +67,8 @@ service cloud.firestore {
           || (petId == 'dog' && data.petName == 'Dog')
           || (petId == 'alligator' && data.petName == 'Alligator')
           || (petId == 'bumblebee' && data.petName == 'Bumblebee')
+          || (petId == 'snail' && data.petName == 'Snail')
+          || (petId == 'bird' && data.petName == 'Bird')
         )
         && data.adoptedAt == request.time;
     }
