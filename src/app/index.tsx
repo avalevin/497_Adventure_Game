@@ -25,14 +25,15 @@ const avatarImages: Record<string, number> = {
 };
 
 // Fixed scene positions: ducks gather in the pond, and the other companions stay in the grass.
-const petPositions: Record<PetType, { top: number; left: `${number}%` }> = {
-  babyduck: { top: 60, left: '8%' },
-  femaleduck: { top: 30, left: '68%' },
-  maleduck: { top: 20, left: '20%' },
-  llama: { top: 10, left: '12%' },
-  dog: { top: -50, left: '70%' },
-  alligator: { top: 0, left: '40%' },
-  bumblebee: { top: -200, left: '55%' },
+// Percentage positions are anchored to the visible scene, not to preceding content.
+const petPositions: Record<PetType, { top: `${number}%`; left: `${number}%` }> = {
+  babyduck: { top: '40%', left: '8%' },
+  femaleduck: { top: '55%', left: '42%' },
+  maleduck: { top: '40%', left: '65%' },
+  llama: { top: '80%', left: '74%' },
+  dog: { top: '77%', left: '42%' },
+  alligator: { top: '60%', left: '68%' },
+  bumblebee: { top: '5%', left: '50%' },
 };
 
 export default function Index() {
@@ -43,7 +44,7 @@ export default function Index() {
 
   return (
     <GameFrame activeTab="HOME">
-      <ScrollView style={styles.screenScroll} contentContainerStyle={styles.screenContent} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.screenScroll} contentContainerStyle={styles.screenContent} showsVerticalScrollIndicator={false} scrollEnabled={!user}>
         {loading ? (
           <Text style={styles.loadingMessage}>Loading your adventure…</Text>
         ) : !user ? (
@@ -74,6 +75,9 @@ export default function Index() {
             {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
             {!loading && !orderedPets.length && !error && <Text style={styles.message}>Complete a quest to meet your first companion!</Text>}
             {orderedPets.map((pet) => {
+              const isLargePet = pet.petType === 'llama' || pet.petType === 'alligator';
+              const isSmallPet = pet.petType === 'babyduck' || pet.petType === 'femaleduck' || pet.petType === 'maleduck';
+              const isBumblebee = pet.petType === 'bumblebee';
               return (
                 <GameControlPressable
                   key={pet.id}
@@ -81,10 +85,10 @@ export default function Index() {
                   accessibilityRole="button"
                   accessibilityLabel={`${pet.petName}, open Pets`}
                   onPress={() => router.navigate('/pets')}
-                  style={[styles.petImage, petPositions[pet.petType]]}
+                  style={[styles.petPosition, petPositions[pet.petType], isLargePet && styles.largePetPosition, isSmallPet && styles.smallPetPosition, isBumblebee && styles.bumblebeePosition]}
                   focusedStyle={styles.focusedCharacter}
                 >
-                  <Image source={petImages[pet.petType]} style={styles.petImage} resizeMode="contain" />
+                  <Image source={petImages[pet.petType]} style={[styles.petImage, isLargePet && styles.largePetImage, isSmallPet && styles.smallPetImage, isBumblebee && styles.bumblebeeImage]} resizeMode="contain" />
                 </GameControlPressable>
               );
             })}
@@ -102,15 +106,22 @@ const styles = StyleSheet.create({
   playIcon: { fontSize: 16 },
   startPromptText: { color: '#343434', fontSize: 15, fontWeight: '900', letterSpacing: 0.3, fontFamily: 'monospace' },
   loadingMessage: { alignSelf: 'center', marginTop: 30, color: '#fff', fontSize: 12, fontWeight: '700', textShadowColor: '#17341e', textShadowRadius: 4 },
-  petContent: { width: '100%', minHeight: 440, position: 'relative' },
+  petContent: { flex: 1, width: '100%', minHeight: 440, position: 'relative' },
   // avatarBadge: { position: 'absolute', zIndex: 5, elevation: 5, top: 7, left: 7, maxWidth: 150, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 5, paddingVertical: 3, borderRadius: 23, backgroundColor: '#ffffffdc' },
-  avatarButton: { width: 100, height: 100, top: 250, left: 150 },
+  avatarButton: { position: 'absolute', width: 100, height: 100, top: '60%', left: '2%' },
   avatarImage: { width: 100, height: 100 },
   avatarHat: { position: 'absolute', top: 13, alignSelf: 'center', width: 50, height: 12, borderWidth: 1, borderColor: '#343434', borderRadius: 5, backgroundColor: '#84DCC6' },
   focusedCharacter: { borderWidth: 0, transform: [{ scale: 1.2 }] },
   message: { position: 'absolute', top: 28, alignSelf: 'center', color: '#fff', fontSize: 12, fontWeight: '700', textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
   error: { position: 'absolute', top: 5, alignSelf: 'center', color: '#fff', fontSize: 10, textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
+  petPosition: { position: 'absolute', width: 72, height: 72 },
+  largePetPosition: { width: 80, height: 80 },
+  smallPetPosition: { width: 64, height: 64 },
+  bumblebeePosition: { width: 68, height: 68 },
   petImage: { width: 72, height: 72 },
+  largePetImage: { width: 100, height: 95 },
+  smallPetImage: { width: 64, height: 64 },
+  bumblebeeImage: { width: 68, height: 68 },
   modeButton: { flex: 1, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderColor: '#d4d4d4', borderRadius: 8, backgroundColor: '#fff' },
   actionButton: { width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 300, paddingHorizontal: 8, borderRadius: 9, backgroundColor: '#fff' },
 });
