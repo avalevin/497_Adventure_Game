@@ -2,21 +2,40 @@ import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import GameFrame from '../components/frame';
 import { useUserData } from '../hooks/useUserData';
-import { updateUserAvatar, updateUsername } from '../lib/userData';
+import { updateUserAvatar, updateUserExplorerCapColor, updateUsername, type ExplorerCapColor } from '../lib/userData';
 import { GameControlPressable } from '../components/game-control';
 
 const INK = '#343434';
 const outfits = ['Dress', 'Pants'] as const;
 const skinTones = ['#f3c9a5', '#bd805d', '#80513d'] as const;
-const avatarImages = [
-  require('../assets/avatar1s.png'),
-  require('../assets/avatar2s.png'),
-  require('../assets/avatar3s.png'),
-  require('../assets/avatar4s.png'),
-  require('../assets/avatar5s.png'),
-  require('../assets/avatar6s.png'),
+type AvatarOutfit = (typeof outfits)[number];
+type HairLength = 'Short' | 'Long';
+type AvatarOption = { id: string; image: number; skinIndex: number; outfit: AvatarOutfit; hairLength: HairLength };
+const avatarOptions: AvatarOption[] = [
+  { id: 'avatar1s.png', image: require('../assets/avatar1s.png'), skinIndex: 0, outfit: 'Dress', hairLength: 'Long' },
+  { id: 'avatar2s.png', image: require('../assets/avatar2s.png'), skinIndex: 1, outfit: 'Dress', hairLength: 'Long' },
+  { id: 'avatar3s.png', image: require('../assets/avatar3s.png'), skinIndex: 2, outfit: 'Dress', hairLength: 'Long' },
+  { id: 'avatar4s.png', image: require('../assets/avatar4s.png'), skinIndex: 0, outfit: 'Pants', hairLength: 'Short' },
+  { id: 'avatar5s.png', image: require('../assets/avatar5s.png'), skinIndex: 1, outfit: 'Pants', hairLength: 'Short' },
+  { id: 'avatar6s.png', image: require('../assets/avatar6s.png'), skinIndex: 2, outfit: 'Pants', hairLength: 'Short' },
+  { id: 'blond_short_dress.png', image: require('../assets/blond_short_dress.png'), skinIndex: 0, outfit: 'Dress', hairLength: 'Short' },
+  { id: 'brunette_short_dress.png', image: require('../assets/brunette_short_dress.png'), skinIndex: 1, outfit: 'Dress', hairLength: 'Short' },
+  { id: 'darkbrunette_long_pants.png', image: require('../assets/darkbrunette_long_pants.png'), skinIndex: 2, outfit: 'Dress', hairLength: 'Short' },
+  { id: 'blonde_long_pants.png', image: require('../assets/blonde_long_pants.png'), skinIndex: 0, outfit: 'Pants', hairLength: 'Long' },
+  { id: 'brunette_long_pants.png', image: require('../assets/brunette_long_pants.png'), skinIndex: 1, outfit: 'Pants', hairLength: 'Long' },
+  { id: 'darkbrunette_short_dress.png', image: require('../assets/darkbrunette_short_dress.png'), skinIndex: 2, outfit: 'Pants', hairLength: 'Long' },
 ];
-const avatarIds = ['avatar1s.png', 'avatar2s.png', 'avatar3s.png', 'avatar4s.png', 'avatar5s.png', 'avatar6s.png'];
+const explorerCapImages = {
+  teal: require('../assets/explorer_cap.png'),
+  yellow: require('../assets/yellow_explorer_cap.png'),
+  red: require('../assets/red_explorer_cap.png'),
+} as const;
+const explorerCapOptions: { color: ExplorerCapColor; label: string; swatch: string | null }[] = [
+  { color: 'teal', label: 'Teal cap', swatch: '#27b6b6' },
+  { color: 'yellow', label: 'Yellow cap', swatch: '#f6e52b' },
+  { color: 'red', label: 'Red cap', swatch: '#e5242b' },
+  { color: 'none', label: 'No cap', swatch: null },
+];
 
 export default function MeScreen() {
   const { user, profile, pets, error: dataError } = useUserData();
@@ -26,24 +45,33 @@ export default function MeScreen() {
   const [nameDraft, setNameDraft] = useState('');
   const [nameStatus, setNameStatus] = useState('');
   const [savingName, setSavingName] = useState(false);
-  const avatarId = avatarOverride || (profile?.avatar && avatarIds.includes(profile.avatar) ? profile.avatar : 'avatar3s.png');
-  const avatarIndex = Math.max(0, avatarIds.indexOf(avatarId));
-  const skinIndex = avatarIndex % skinTones.length;
-  const outfitIndex = Math.floor(avatarIndex / skinTones.length);
+  const [savingCapColor, setSavingCapColor] = useState(false);
+  const [capColorError, setCapColorError] = useState('');
+  const avatarId = avatarOverride || (profile?.avatar && avatarOptions.some((option) => option.id === profile.avatar) ? profile.avatar : 'avatar3s.png');
+  const selectedAvatar = avatarOptions.find((option) => option.id === avatarId) ?? avatarOptions[2];
+  const skinIndex = selectedAvatar.skinIndex;
   const explorerCapUnlocked = pets.length >= 4;
+  const explorerCapColor = profile?.explorerCapColor ?? 'teal';
 
-  const updateAvatar = async (index: number) => {
-    const nextAvatarId = avatarIds[index];
-    setAvatarOverride(nextAvatarId);
+  const updateAvatar = async (avatar: AvatarOption) => {
+    setAvatarOverride(avatar.id);
     setSaved(false);
     setSaveError('');
     if (!user) return;
     try {
-      await updateUserAvatar(user.uid, nextAvatarId);
+      await updateUserAvatar(user.uid, avatar.id);
       setSaved(true);
     } catch {
       setSaveError('Could not save your avatar. Please try again.');
     }
+  };
+
+  const selectAvatar = (changes: Partial<Pick<AvatarOption, 'skinIndex' | 'outfit' | 'hairLength'>>) => {
+    const nextAvatar = avatarOptions.find((option) =>
+      option.skinIndex === (changes.skinIndex ?? selectedAvatar.skinIndex)
+      && option.outfit === (changes.outfit ?? selectedAvatar.outfit)
+      && option.hairLength === (changes.hairLength ?? selectedAvatar.hairLength));
+    if (nextAvatar) void updateAvatar(nextAvatar);
   };
 
   const saveName = async () => {
@@ -62,14 +90,27 @@ export default function MeScreen() {
     }
   };
 
+  const selectExplorerCapColor = async (color: ExplorerCapColor) => {
+    if (!user || savingCapColor) return;
+    setSavingCapColor(true);
+    setCapColorError('');
+    try {
+      await updateUserExplorerCapColor(user.uid, color);
+    } catch {
+      setCapColorError('Could not save your cap choice. Please try again.');
+    } finally {
+      setSavingCapColor(false);
+    }
+  };
+
   return (
     <GameFrame activeTab="ME">
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.gameContent} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, styles.textBackground]}>{profile?.username || 'YOUR ADVENTURER'}</Text>
 
         <View style={styles.avatarStage}>
-          <Image source={avatarImages[avatarIndex]} style={styles.avatarImage} resizeMode="contain" accessibilityLabel={`${outfits[outfitIndex]} avatar, skin tone ${skinIndex + 1}${explorerCapUnlocked ? ', wearing explorer cap' : ''}`} />
-          {explorerCapUnlocked && <View style={styles.avatarHat} accessibilityLabel="Explorer cap" />}
+          <Image source={selectedAvatar.image} style={styles.avatarImage} resizeMode="contain" accessibilityLabel={`${selectedAvatar.outfit} avatar, ${selectedAvatar.hairLength.toLowerCase()} hair, skin tone ${skinIndex + 1}${explorerCapUnlocked && explorerCapColor !== 'none' ? `, wearing ${explorerCapColor} explorer cap` : ''}`} />
+          {explorerCapUnlocked && explorerCapColor !== 'none' && <View style={styles.avatarHat} pointerEvents="none"><Image source={explorerCapImages[explorerCapColor]} style={styles.avatarCapImage} resizeMode="contain" accessible={false} /></View>}
         </View>
 
         <View style={styles.customizePanel}>
@@ -104,7 +145,7 @@ export default function MeScreen() {
             <View style={styles.optionCopy}><Text style={styles.optionTitle}>Skin tone</Text></View>
             <View style={styles.swatches}>
               {skinTones.map((color, index) => (
-                <GameControlPressable key={color} controlId={`me:skin:${index}`} accessibilityRole="button" accessibilityLabel={`Skin tone ${index + 1}`} accessibilityState={{ selected: skinIndex === index }} onPress={() => updateAvatar(outfitIndex * skinTones.length + index)} style={[styles.swatch, { backgroundColor: color }, skinIndex === index && styles.selectedSwatch]} />
+                <GameControlPressable key={color} controlId={`me:skin:${index}`} accessibilityRole="button" accessibilityLabel={`Skin tone ${index + 1}`} accessibilityState={{ selected: skinIndex === index }} onPress={() => selectAvatar({ skinIndex: index })} style={[styles.swatch, { backgroundColor: color }, skinIndex === index && styles.selectedSwatch]} />
               ))}
             </View>
           </View>
@@ -112,9 +153,20 @@ export default function MeScreen() {
           <View style={styles.optionRow}>
             <View style={styles.optionCopy}><Text style={styles.optionTitle}>Outfit</Text></View>
             <View style={styles.swatches}>
-              {outfits.map((outfit, index) => (
-                <GameControlPressable key={outfit} controlId={`me:outfit:${index}`} accessibilityRole="button" accessibilityLabel={outfit} accessibilityState={{ selected: outfitIndex === index }} onPress={() => updateAvatar(index * skinTones.length + skinIndex)} style={[styles.outfitChoice, outfitIndex === index && styles.selectedOutfit]}>
-                  <Text style={[styles.outfitLabel, outfitIndex === index && styles.selectedOutfitLabel]}>{outfit}</Text>
+              {outfits.map((outfit) => (
+                <GameControlPressable key={outfit} controlId={`me:outfit:${outfit.toLowerCase()}`} accessibilityRole="button" accessibilityLabel={outfit} accessibilityState={{ selected: selectedAvatar.outfit === outfit }} onPress={() => selectAvatar({ outfit })} style={[styles.outfitChoice, selectedAvatar.outfit === outfit && styles.selectedOutfit]}>
+                  <Text style={[styles.outfitLabel, selectedAvatar.outfit === outfit && styles.selectedOutfitLabel]}>{outfit}</Text>
+                </GameControlPressable>
+              ))}
+            </View>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.optionRow}>
+            <View style={styles.optionCopy}><Text style={styles.optionTitle}>Hair length</Text></View>
+            <View style={styles.swatches}>
+              {(['Short', 'Long'] as const).map((hairLength) => (
+                <GameControlPressable key={hairLength} controlId={`me:hair:${hairLength.toLowerCase()}`} accessibilityRole="button" accessibilityLabel={`${hairLength} hair`} accessibilityState={{ selected: selectedAvatar.hairLength === hairLength }} onPress={() => selectAvatar({ hairLength })} style={[styles.outfitChoice, selectedAvatar.hairLength === hairLength && styles.selectedOutfit]}>
+                  <Text style={[styles.outfitLabel, selectedAvatar.hairLength === hairLength && styles.selectedOutfitLabel]}>{hairLength}</Text>
                 </GameControlPressable>
               ))}
             </View>
@@ -124,6 +176,37 @@ export default function MeScreen() {
             <View style={styles.optionCopy}><Text style={styles.optionTitle}>Explorer cap</Text><Text style={styles.optionHint}>{explorerCapUnlocked ? 'Unlocked with 4 pets' : `Earn 4 pets to unlock · ${pets.length}/4`}</Text></View>
             <View style={[styles.capStatus, explorerCapUnlocked && styles.capUnlocked]}><Text style={styles.capStatusText}>{explorerCapUnlocked ? 'UNLOCKED' : 'LOCKED'}</Text></View>
           </View>
+          {explorerCapUnlocked && (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.capOptionsRow}>
+                <View style={styles.optionCopy}>
+                  <Text style={styles.optionTitle}>Cap color</Text>
+                  <Text style={styles.optionHint}>Choose a color or no cap.</Text>
+                </View>
+                <View style={styles.capOptions}>
+                  {explorerCapOptions.map((option) => {
+                    const selected = explorerCapColor === option.color;
+                    return (
+                      <GameControlPressable
+                        key={option.color}
+                        controlId={`me:cap:${option.color}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={option.label}
+                        accessibilityState={{ selected, disabled: savingCapColor }}
+                        disabled={savingCapColor}
+                        onPress={() => { void selectExplorerCapColor(option.color); }}
+                        style={[styles.capOption, selected && styles.selectedCapOption, savingCapColor && styles.capOptionDisabled]}
+                      >
+                        {option.swatch ? <View style={[styles.capSwatch, { backgroundColor: option.swatch }]} /> : <Text style={styles.noCapLabel}>OFF</Text>}
+                      </GameControlPressable>
+                    );
+                  })}
+                </View>
+              </View>
+              {!!capColorError && <Text accessibilityLiveRegion="polite" style={styles.error}>{capColorError}</Text>}
+            </>
+          )}
         </View>
 
         {!!(saveError || dataError) && <Text accessibilityLiveRegion="polite" style={styles.error}>{saveError || dataError}</Text>}
@@ -140,9 +223,10 @@ const styles = StyleSheet.create({
   gameContent: { flexGrow: 1, alignItems: 'center', paddingBottom: 12 },
   eyebrow: { color: '#777', fontSize: 9, fontWeight: '700', letterSpacing: 1 },
   title: { color: INK, fontSize: 23, fontWeight: '900', textAlign: 'center',letterSpacing: 0.6, fontFamily: 'monospace' },
-  avatarStage: { width: '100%', height: 180, alignItems: 'center', justifyContent: 'flex-end', marginTop: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#d6d6d6', borderRadius: 12, backgroundColor: '#fff' },
+  avatarStage: { width: '100%', height: 195, alignItems: 'center', justifyContent: 'flex-end', marginTop: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#d6d6d6', borderRadius: 12, backgroundColor: '#fff' },
   avatarImage: { width: 170, height: 170 },
-  avatarHat: { position: 'absolute', top: 23, width: 83, height: 20, borderWidth: 2, borderColor: INK, borderRadius: 7, backgroundColor: '#84DCC6' },
+  avatarHat: { position: 'absolute', top: -45, alignSelf: 'center', width: 170, height: 170 },
+  avatarCapImage: { width: '100%', height: '100%' },
   playerTag: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8 },
   playerName: { color: INK, fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   error: { marginTop: 8, color: '#9b3e36', fontSize: 11, fontWeight: '700', textAlign: 'center', backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, overflow: 'hidden' },
@@ -164,6 +248,13 @@ const styles = StyleSheet.create({
   capStatus: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 8, backgroundColor: '#d8d8d8' },
   capUnlocked: { backgroundColor: '#b9d6cd' },
   capStatusText: { color: INK, fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
+  capOptionsRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  capOptions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  capOption: { width: 31, height: 31, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent', borderRadius: 16, backgroundColor: '#f0f0f0' },
+  selectedCapOption: { borderColor: INK },
+  capOptionDisabled: { opacity: 0.6 },
+  capSwatch: { width: 17, height: 17, borderRadius: 9 },
+  noCapLabel: { color: INK, fontSize: 7, fontWeight: '900' },
   helperText: { marginTop: 8, color: INK, fontSize: 11, fontWeight: '700', textAlign: 'center', backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, overflow: 'hidden' },
   textBackground: { backgroundColor: '#fff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, overflow: 'hidden' },
   nameInput: { flex: 1, minHeight: 32, paddingHorizontal: 8, borderWidth: 1, borderColor: '#d4d4d4', borderRadius: 8, color: INK, fontSize: 12 },

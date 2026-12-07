@@ -22,7 +22,18 @@ const avatarImages: Record<string, number> = {
   'avatar4s.png': require('../assets/avatar4s.png'),
   'avatar5s.png': require('../assets/avatar5s.png'),
   'avatar6s.png': require('../assets/avatar6s.png'),
+  'blond_short_dress.png': require('../assets/blond_short_dress.png'),
+  'brunette_short_dress.png': require('../assets/brunette_short_dress.png'),
+  'darkbrunette_long_pants.png': require('../assets/darkbrunette_long_pants.png'),
+  'blonde_long_pants.png': require('../assets/blonde_long_pants.png'),
+  'brunette_long_pants.png': require('../assets/brunette_long_pants.png'),
+  'darkbrunette_short_dress.png': require('../assets/darkbrunette_short_dress.png'),
 };
+const explorerCapImages = {
+  teal: require('../assets/explorer_cap.png'),
+  yellow: require('../assets/yellow_explorer_cap.png'),
+  red: require('../assets/red_explorer_cap.png'),
+} as const;
 
 // Fixed scene positions: ducks gather in the pond, and the other companions stay in the grass.
 // Percentage positions are anchored to the visible scene, not to preceding content.
@@ -41,6 +52,7 @@ export default function Index() {
   const { user, profile, pets, loading, error } = useUserData();
   const orderedPets = [...pets].sort((a, b) => PET_CATALOG.findIndex((pet) => pet.petType === a.petType) - PET_CATALOG.findIndex((pet) => pet.petType === b.petType));
   const explorerCapUnlocked = pets.length >= 4;
+  const explorerCapColor = profile?.explorerCapColor ?? 'teal';
 
   return (
     <GameFrame activeTab="HOME">
@@ -64,13 +76,13 @@ export default function Index() {
             <GameControlPressable
               controlId="home:avatar"
               accessibilityRole="button"
-              accessibilityLabel={`${profile?.username || 'Adventurer'} avatar${explorerCapUnlocked ? ', wearing explorer cap' : ''}, open ME`}
+              accessibilityLabel={`${profile?.username || 'Adventurer'} avatar${explorerCapUnlocked && explorerCapColor !== 'none' ? `, wearing ${explorerCapColor} explorer cap` : ''}, open ME`}
               onPress={() => router.navigate('/me')}
               style={styles.avatarButton}
               focusedStyle={styles.focusedCharacter}
             >
               <Image source={avatarImages[profile?.avatar || 'avatar3s.png'] || avatarImages['avatar3s.png']} style={styles.avatarImage} resizeMode="contain" />
-              {explorerCapUnlocked && <View style={styles.avatarHat} pointerEvents="none" accessibilityLabel="Explorer cap" />}
+              {explorerCapUnlocked && explorerCapColor !== 'none' && <View style={styles.avatarHat} pointerEvents="none"><Image source={explorerCapImages[explorerCapColor]} style={styles.avatarCapImage} resizeMode="contain" accessible={false} /></View>}
             </GameControlPressable>
             {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
             {!loading && !orderedPets.length && !error && <Text style={styles.message}>Complete a quest to meet your first companion!</Text>}
@@ -110,7 +122,8 @@ const styles = StyleSheet.create({
   // avatarBadge: { position: 'absolute', zIndex: 5, elevation: 5, top: 7, left: 7, maxWidth: 150, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 5, paddingVertical: 3, borderRadius: 23, backgroundColor: '#ffffffdc' },
   avatarButton: { position: 'absolute', width: 100, height: 100, top: '60%', left: '2%' },
   avatarImage: { width: 100, height: 100 },
-  avatarHat: { position: 'absolute', top: 13, alignSelf: 'center', width: 50, height: 12, borderWidth: 1, borderColor: '#343434', borderRadius: 5, backgroundColor: '#84DCC6' },
+  avatarHat: { position: 'absolute', top: -40, left: 0, width: 100, height: 100 },
+  avatarCapImage: { width: '100%', height: '100%' },
   focusedCharacter: { borderWidth: 0, transform: [{ scale: 1.2 }] },
   message: { position: 'absolute', top: 28, alignSelf: 'center', color: '#fff', fontSize: 12, fontWeight: '700', textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },
   error: { position: 'absolute', top: 5, alignSelf: 'center', color: '#fff', fontSize: 10, textAlign: 'center', textShadowColor: '#17341e', textShadowRadius: 4 },

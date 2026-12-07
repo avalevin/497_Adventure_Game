@@ -8,8 +8,15 @@ service cloud.firestore {
     function validAvatar(avatar) {
       return avatar in [
         'avatar1s.png', 'avatar2s.png', 'avatar3s.png',
-        'avatar4s.png', 'avatar5s.png', 'avatar6s.png'
+        'avatar4s.png', 'avatar5s.png', 'avatar6s.png',
+        'blond_short_dress.png', 'brunette_short_dress.png',
+        'darkbrunette_long_pants.png', 'blonde_long_pants.png',
+        'brunette_long_pants.png', 'darkbrunette_short_dress.png'
       ];
+    }
+
+    function validExplorerCapColor(color) {
+      return color in ['teal', 'yellow', 'red', 'none'];
     }
 
     function validProfile(data) {
@@ -17,7 +24,7 @@ service cloud.firestore {
           'username', 'email', 'avatar', 'petCount', 'coins', 'createdAt', 'lastUpdated'
         ])
         && data.keys().hasOnly([
-          'username', 'email', 'avatar', 'petCount', 'coins', 'createdAt', 'lastUpdated'
+          'username', 'email', 'avatar', 'explorerCapColor', 'petCount', 'coins', 'createdAt', 'lastUpdated'
         ])
         && data.username is string
         && data.username.size() > 0
@@ -25,6 +32,7 @@ service cloud.firestore {
         && data.email is string
         && data.email == request.auth.token.email
         && validAvatar(data.avatar)
+        && (!('explorerCapColor' in data) || validExplorerCapColor(data.explorerCapColor))
         && data.petCount == 0
         && data.coins == 0
         && data.createdAt == request.time
@@ -68,7 +76,7 @@ service cloud.firestore {
       allow create: if signedInAs(userId) && validProfile(request.resource.data);
       allow update: if signedInAs(userId)
         && request.resource.data.keys().hasOnly([
-          'username', 'email', 'avatar', 'petCount', 'coins', 'createdAt', 'lastUpdated'
+          'username', 'email', 'avatar', 'explorerCapColor', 'petCount', 'coins', 'createdAt', 'lastUpdated'
         ])
         && request.resource.data.keys().hasAll([
           'username', 'email', 'avatar', 'petCount', 'coins', 'createdAt', 'lastUpdated'
@@ -80,6 +88,12 @@ service cloud.firestore {
           (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatar', 'lastUpdated'])
             && validAvatar(request.resource.data.avatar)
+          )
+          ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['explorerCapColor', 'lastUpdated'])
+            && validExplorerCapColor(request.resource.data.explorerCapColor)
+            && request.resource.data.petCount >= 4
           )
           ||
           (

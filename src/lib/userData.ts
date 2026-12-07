@@ -5,6 +5,7 @@ import { db } from '../../firebase';
 
 export type DiscoveryType = 'picture' | 'drawing' | 'recording' | 'camera' | 'text';
 export type PetType = 'babyduck' | 'femaleduck' | 'maleduck' | 'llama' | 'dog' | 'alligator' | 'bumblebee';
+export type ExplorerCapColor = 'teal' | 'yellow' | 'red' | 'none';
 export const PET_ADOPTION_COST = 30;
 
 export type Pet = {
@@ -17,6 +18,7 @@ export type UserProfile = {
   username: string;
   email: string;
   avatar: string;
+  explorerCapColor?: ExplorerCapColor;
   petCount: number;
   coins: number;
 };
@@ -70,6 +72,10 @@ export async function ensureUserProfile(user: User, username?: string) {
 
 export async function updateUserAvatar(uid: string, avatar: string) {
   await setDoc(doc(db, 'users', uid), { avatar, lastUpdated: serverTimestamp() }, { merge: true });
+}
+
+export async function updateUserExplorerCapColor(uid: string, explorerCapColor: ExplorerCapColor) {
+  await setDoc(doc(db, 'users', uid), { explorerCapColor, lastUpdated: serverTimestamp() }, { merge: true });
 }
 
 export async function completeQuestForUser(
